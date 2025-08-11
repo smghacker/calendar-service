@@ -1,11 +1,19 @@
 package com.acme.invites.queue;
 
 import com.acme.invites.service.RsvpProcessingService;
+import com.rabbitmq.client.Channel;
+import java.nio.charset.StandardCharsets;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.amqp.support.AmqpHeaders;
+import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
 
 @Component
 public class RsvpQueueListener {
+
+    private static final Logger log = LoggerFactory.getLogger(RsvpQueueListener.class);
 
     private final RsvpProcessingService processor;
 
@@ -13,8 +21,23 @@ public class RsvpQueueListener {
         this.processor = processor;
     }
 
-    @RabbitListener(queues = "rsvp.queue")
-    public void handle(RsvpMessage msg) {
-        processor.processAsync(msg.payload().getBytes());
+    /**
+     * Main consumer for the RSVP queue with manual ack + DLQ fallback.
+     */
+    @RabbitListener(queues = RabbitConfig.QUEUE)
+    public void handle(RsvpMessage msg,
+                       Channel channel,
+                       @Header(AmqpHeaders.DELIVERY_TAG) long tag) {
+        try {
+            processor.processAsync(msg.payload().getBytes(StandardCharsets.UTF_8));
+            channel.basicAck(tag, false);
+        } catch (Exception e) {
+            log.error("Failed to process RSVP message, sending to retry/DLQ", e);
+            try {
+                channel.basicNack(tag, false, false); // DLX will handle retry → DLQ
+            } catch (Exception nackEx) {
+                log.error("NACK failed", nackEx);
+            }
+        }
     }
 }

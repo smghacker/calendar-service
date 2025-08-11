@@ -103,7 +103,6 @@
     <dependency>
       <groupId>org.flywaydb</groupId>
       <artifactId>flyway-core</artifactId>
-      <version>10.12.0</version> <!-- latest -->
     </dependency>
 
     <dependency>
@@ -173,6 +172,7 @@
           <url>jdbc:postgresql://host.docker.internal:5432/meetings</url>
           <user>postgres</user>
           <password>postgres</password>
+          <ignoreUnknownDatabaseTypes>true</ignoreUnknownDatabaseTypes>
         </configuration>
         <dependencies>
           <dependency>
