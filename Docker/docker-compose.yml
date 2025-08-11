@@ -8,6 +8,8 @@ services:
       POSTGRES_PASSWORD: postgres
     ports:
       - "5432:5432"
+    networks:
+      - invites-net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d meetings"]
       interval: 5s
@@ -20,6 +22,15 @@ services:
     ports:
       - "1025:1025"
       - "8025:8025"
+    networks:
+      - invites-net
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbit
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # Management UI
     networks:
       - invites-net
 

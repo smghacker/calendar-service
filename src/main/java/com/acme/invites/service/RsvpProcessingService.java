@@ -9,6 +9,7 @@ import com.acme.invites.repository.ParticipantRepository;
 import com.acme.invites.repository.RsvpEventRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -98,7 +99,7 @@ public class RsvpProcessingService {
       }
 
       upsertRsvp(uid, attendee, seq, status, text);
-      applyToParticipant(uid, attendee, status);
+      applyToParticipant(uid, attendee, status, seq);
     } catch (Exception e) {
       log.error("Failed processing RSVP", e);
     }
@@ -109,23 +110,31 @@ public class RsvpProcessingService {
   }
 
   @Transactional
-  protected void applyToParticipant(String meetingUid, String attendeeEmail, RSVPStatus status) {
-    Meeting meeting = meetingRepo.findByUid(meetingUid)
-            .orElse(null);
+  protected void applyToParticipant(String meetingUid, String attendeeEmail, RSVPStatus status, int seq) {
+    Meeting meeting = meetingRepo.findByUid(meetingUid).orElse(null);
     if (meeting == null) {
       log.warn("Meeting not found for UID {}", meetingUid);
       return;
     }
-    Participant p = participantRepo.findByMeetingIdAndEmail(meeting.getId(), attendeeEmail)
-            .orElse(null);
+
+    Participant p = participantRepo.findByMeetingIdAndEmail(meeting.getId(), attendeeEmail).orElse(null);
     if (p == null) {
       log.warn("Participant not found for meeting {} and attendee {}", meeting.getId(), attendeeEmail);
       return;
     }
+
+    // 🛡 Prevent applying stale RSVP status
+    if (p.getSequenceNum() != null && seq <= p.getSequenceNum()) {
+      log.info("Skipping stale RSVP for {}: received seq={}, current={}", attendeeEmail, seq, p.getSequenceNum());
+      return;
+    }
+
     p.setStatus(status);
-    p.setLastUpdateAt(java.time.Instant.now());
+    p.setLastUpdateAt(Instant.now());
+    p.setSequenceNum(seq); // ✅ Track last-seen SEQ
     participantRepo.save(p);
   }
+
 
   @Transactional
   protected void upsertRsvp(String meetingUid, String attendee, int seq, RSVPStatus status, String rawText) {

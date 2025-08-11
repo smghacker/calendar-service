@@ -1,9 +1,11 @@
 package com.acme.invites.web;
 
+import com.acme.invites.queue.RsvpMessage;
 import com.acme.invites.service.RsvpProcessingService;
 import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,9 +21,11 @@ public class RsvpWebhookController {
   private static final Logger log = LoggerFactory.getLogger(RsvpWebhookController.class);
 
   private final RsvpProcessingService processor;
+  private final AmqpTemplate amqpTemplate;
 
-  public RsvpWebhookController(RsvpProcessingService processor) {
+  public RsvpWebhookController(RsvpProcessingService processor, AmqpTemplate amqpTemplate) {
     this.processor = processor;
+      this.amqpTemplate = amqpTemplate;
   }
 
   /**
@@ -35,14 +39,13 @@ public class RsvpWebhookController {
           @RequestHeader(value = "X-Signature", required = false) String signature,
           @RequestBody byte[] body) {
 
-    // Signature check
     if (!processor.verifySignature(signature, body)) {
-      log.warn("RSVP rejected due to invalid signature");
       return ResponseEntity.status(401).build();
     }
 
-    // Async parse & persist
-    processor.processAsync(body);
+    String raw = new String(body, StandardCharsets.UTF_8);
+    amqpTemplate.convertAndSend("rsvp.queue", new RsvpMessage(raw));
+
     return ResponseEntity.accepted().build();
   }
 

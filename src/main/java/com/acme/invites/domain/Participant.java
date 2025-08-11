@@ -50,4 +50,7 @@ public class Participant {
 
   @Column(name = "last_update_at")
   private Instant lastUpdateAt;
+
+  @Column(name = "sequence_num")
+  private Integer sequenceNum;
 }
