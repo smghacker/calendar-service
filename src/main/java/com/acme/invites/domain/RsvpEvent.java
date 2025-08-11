@@ -48,9 +48,7 @@ public class RsvpEvent {
   @Column(name = "status", nullable = false)
   private RSVPStatus status;
 
-  /** Stored as Postgres JSONB. */
-  @JdbcTypeCode(SqlTypes.JSON)
-  @Column(name = "raw_payload", columnDefinition = "jsonb")
+  @Column(name = "raw_payload", columnDefinition = "text")
   private Object rawPayload;
 
   @Column(name = "received_at", nullable = false)

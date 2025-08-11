@@ -82,6 +82,12 @@
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
 
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>42.7.3</version>
+    </dependency>
+
     <!-- AOP starter is required for @Async proxying -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -97,6 +103,7 @@
     <dependency>
       <groupId>org.flywaydb</groupId>
       <artifactId>flyway-core</artifactId>
+      <version>10.12.0</version> <!-- latest -->
     </dependency>
 
     <dependency>
@@ -151,6 +158,24 @@
           </annotationProcessorPaths>
           <release>${java.version}</release>
         </configuration>
+      </plugin>
+
+      <plugin>
+        <groupId>org.flywaydb</groupId>
+        <artifactId>flyway-maven-plugin</artifactId>
+        <version>10.12.0</version>
+        <configuration>
+          <url>jdbc:postgresql://host.docker.internal:5432/meetings</url>
+          <user>postgres</user>
+          <password>postgres</password>
+        </configuration>
+        <dependencies>
+          <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.3</version>
+          </dependency>
+        </dependencies>
       </plugin>
 
       <!-- Spring Boot plugin for packaging the jar and running the application -->

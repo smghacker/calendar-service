@@ -3,7 +3,7 @@ server:
 
 rsvp:
   webhook:
-    secret: "changeme-super-secret"
+    secret: ""
 
 spring:
   datasource:
