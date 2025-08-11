@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <checkstyle version="9.3">
+<file name="/Users/tsolov/Projects/meeting-invite-service/src/main/java/com/acme/invites/MailProbe.java">
+</file>
 <file name="/Users/tsolov/Projects/meeting-invite-service/src/main/java/com/acme/invites/repository/MeetingRepository.java">
 </file>
 <file name="/Users/tsolov/Projects/meeting-invite-service/src/main/java/com/acme/invites/repository/RsvpEventRepository.java">

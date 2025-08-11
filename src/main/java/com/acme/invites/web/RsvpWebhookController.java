@@ -1,42 +1,42 @@
 package com.acme.invites.web;
 
 import com.acme.invites.service.RsvpProcessingService;
+import java.nio.charset.StandardCharsets;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.*;
 
-/**
- * Endpoint for receiving RSVP replies from external email providers. This
- * controller validates signatures (if configured), enqueues the payload for
- * asynchronous processing and immediately responds to the provider.
- */
 @RestController
 @RequestMapping("/rsvp")
 public class RsvpWebhookController {
-  private final RsvpProcessingService rsvpProcessingService;
+  private final RsvpProcessingService processor;
 
-  public RsvpWebhookController(RsvpProcessingService rsvpProcessingService) {
-    this.rsvpProcessingService = rsvpProcessingService;
+  public RsvpWebhookController(RsvpProcessingService processor) {
+    this.processor = processor;
   }
 
   /**
-   * Handle inbound RSVP webhook payloads. The request body is left untyped
-   * here to allow flexibility across providers. In a future iteration this
-   * method will verify signatures and normalize payloads.
-   *
-   * @param payload raw payload sent by the provider
-   * @param signature optional signature header
-   * @return HTTP 202 to indicate the payload was accepted
+   * Provider-agnostic webhook: accepts either JSON with fields or raw MIME as text.
+   * HMAC signature header example: X-Signature: sha256=HEX_DIGEST
    */
   @PostMapping("/webhook")
-  public ResponseEntity<?> handleWebhook(
-      @RequestBody String payload,
-      @RequestHeader(value = "X-Signature", required = false) String signature) {
-    rsvpProcessingService.enqueue(payload, signature);
-    // Return 202 Accepted to signal to provider that we will process later
+  public ResponseEntity<Void> webhook(
+          @RequestHeader(value = "X-Signature", required = false) String signature,
+          @RequestBody byte[] body) {
+
+    // Verify signature; if configured but invalid → 401 so provider retries.
+    if (!processor.verifySignature(signature, body)) {
+      return ResponseEntity.status(401).build();
+    }
+
+    // Enqueue/process async; reply 202 so provider does not retry.
+    processor.processAsync(body);
     return ResponseEntity.accepted().build();
+  }
+
+  // Simple health ping for providers that probe the endpoint.
+  @GetMapping("/webhook")
+  public ResponseEntity<String> ping() {
+    return ResponseEntity.ok("ok");
   }
 }

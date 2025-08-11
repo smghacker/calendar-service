@@ -15,6 +15,13 @@ import org.springframework.scheduling.annotation.EnableAsync;
 @EnableAsync
 public class MeetingInviteServiceApplication {
 
+  static {
+    System.setProperty(
+            "io.netty.resolver.dns.dnsServerAddressStreamProvider",
+            "io.netty.resolver.dns.macos.MacOSDnsServerAddressStreamProvider"
+    );
+  }
+
   /**
    * Main method used by both Spring Boot and the Maven build to start the
    * application. The current Spring Boot version supports Java 21 out of
