@@ -1,8 +1,9 @@
 package com.acme.invites.web;
 
-import com.acme.invites.domain.Participant;
 import com.acme.invites.repository.MeetingRepository;
+import com.acme.invites.repository.ParticipantRepository;
 import com.acme.invites.service.MeetingService;
+import com.acme.invites.web.dto.MeetingDetailsResponse;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -24,9 +25,12 @@ public class MeetingController {
   private final MeetingService meetingService;
   private final MeetingRepository meetingRepository;
 
-  public MeetingController(MeetingService meetingService, MeetingRepository meetingRepository) {
+  private final ParticipantRepository participantRepository;
+
+  public MeetingController(MeetingService meetingService, MeetingRepository meetingRepository, ParticipantRepository participantRepository) {
     this.meetingService = meetingService;
     this.meetingRepository = meetingRepository;
+    this.participantRepository = participantRepository;
   }
 
   /**
@@ -60,6 +64,29 @@ public class MeetingController {
         .collect(Collectors.toList());
     return ResponseEntity.ok(statuses);
   }
+
+  @GetMapping("/meetings/{uid}")
+  public ResponseEntity<MeetingDetailsResponse> getMeeting(@PathVariable String uid) {
+    return meetingRepository.findByUid(uid)
+            .map(meeting -> {
+              List<MeetingDetailsResponse.ParticipantDto> participants =
+                      participantRepository.findByMeetingId(meeting.getId()).stream()
+                              .map(p -> new MeetingDetailsResponse.ParticipantDto(p.getEmail(), p.getStatus()))
+                              .toList();
+
+              return ResponseEntity.ok(new MeetingDetailsResponse(
+                      meeting.getUid(),
+                      meeting.getSubject(),
+                      meeting.getDescription(),
+                      meeting.getStartsAtUtc(),
+                      meeting.getEndsAtUtc(),
+                      meeting.getOrganizerEmail(),
+                      participants
+              ));
+            })
+            .orElse(ResponseEntity.notFound().build());
+  }
+
 
   /** Response payload after creating a meeting. */
   private record CreateMeetingResponse(Long meetingId, int participantCount) {}
