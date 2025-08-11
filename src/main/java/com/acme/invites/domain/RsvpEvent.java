@@ -14,46 +14,46 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
- * RsvpEvent captures a single RSVP response received from a webhook or
- * inbox. It provides a deduplication key (meetingUid, attendeeEmail,
- * sequence) and stores the parsed status along with the raw payload.
+ * Raw RSVP events for idempotency and audit.
+ * Maps to table "rsvp_event" (Flyway V1/V2).
  */
 @Entity
-@Table(name = "rsvp_events")
+@Table(name = "rsvp_event")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class RsvpEvent {
+
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  /** The UID of the meeting to which this RSVP applies. */
   @Column(name = "meeting_uid", nullable = false)
   private String meetingUid;
 
-  /** The email address of the attendee sending the reply. */
   @Column(name = "attendee_email", nullable = false)
   private String attendeeEmail;
 
-  /** Sequence number from the incoming iCalendar reply. */
-  @Column(name = "sequence_num", nullable = false)
+  /** iTIP SEQUENCE of the reply. */
+  @Column(name = "sequence", nullable = false)
   private int sequence;
 
-  /** Parsed status from the reply (e.g., ACCEPTED, DECLINED). */
   @Enumerated(EnumType.STRING)
   @Column(name = "status", nullable = false)
   private RSVPStatus status;
 
-  /** Raw JSON or MIME payload for audit/debugging purposes. */
-  @Column(name = "payload", columnDefinition = "TEXT")
-  private String payload;
+  /** Stored as Postgres JSONB. */
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "raw_payload", columnDefinition = "jsonb")
+  private Object rawPayload;
 
-  /** Timestamp when the event was received. */
   @Column(name = "received_at", nullable = false)
-  private Instant receivedAt;
+  @Builder.Default
+  private Instant receivedAt = Instant.now();
 }

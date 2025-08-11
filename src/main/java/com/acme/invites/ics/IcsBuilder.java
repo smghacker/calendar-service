@@ -37,8 +37,8 @@ public final class IcsBuilder {
       uid = UUID.randomUUID() + "@acme";
     }
     ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
-    ZonedDateTime startUtc = meeting.getStartsAt().withZoneSameInstant(ZoneOffset.UTC);
-    ZonedDateTime endUtc = meeting.getEndsAt().withZoneSameInstant(ZoneOffset.UTC);
+    ZonedDateTime startUtc = meeting.getStartsAtUtc().withZoneSameInstant(ZoneOffset.UTC);
+    ZonedDateTime endUtc = meeting.getEndsAtUtc().withZoneSameInstant(ZoneOffset.UTC);
     StringBuilder sb = new StringBuilder();
     sb.append("BEGIN:VCALENDAR\r\n");
     sb.append("PRODID:-//acme//meeting-invite-service//EN\r\n");
