@@ -1,9 +1,7 @@
-# docker-compose.yml
-version: "3.8"
 services:
   db:
     image: postgres:16
-    container_name: invites_postgres_db
+    container_name: pg_db
     environment:
       POSTGRES_DB: meetings
       POSTGRES_USER: postgres
@@ -15,3 +13,16 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  mailhog:
+    image: axllent/mailpit:latest
+    container_name: mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - invites-net
+
+networks:
+  invites-net:
+    driver: bridge
