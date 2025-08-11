@@ -1,5 +1,6 @@
 package com.acme.invites.web;
 
+import com.acme.invites.web.validation.ChronologicalDates;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
@@ -12,6 +13,7 @@ import java.util.List;
  * Request payload for creating a new meeting. This record captures the
  * necessary fields to instantiate a Meeting entity and its participants.
  */
+@ChronologicalDates
 public record CreateMeetingRequest(
         @NotBlank String subject,
         String description,
