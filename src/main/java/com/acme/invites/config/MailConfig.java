@@ -10,6 +10,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.util.Properties;
+
 /**
  * Configuration for selecting the appropriate {@link EmailGateway}
  * implementation based on application properties. By default the
@@ -19,43 +21,34 @@ import org.springframework.web.reactive.function.client.WebClient;
 @Configuration
 public class MailConfig {
 
-  /**
-   * Factory method that chooses between SMTP and API email providers.
-   * Currently only SMTP is implemented; API providers can be added later.
-   *
-   * @param provider configured mail provider key (smtp or sendgrid-api)
-   * @param javaMailSender Spring's JavaMailSender
-   * @param webClientBuilder builder for WebClient, unused for SMTP
-   * @param sendgridApiKey API key for SendGrid when using REST
-   * @return configured email gateway
-   */
+  @Bean
+  public JavaMailSender javaMailSender() {
+    JavaMailSenderImpl sender = new JavaMailSenderImpl();
+    sender.setHost("smtp.gmail.com");
+    sender.setPort(587);
+    sender.setUsername("valeri.colov@gmail.com");
+    sender.setPassword("vlgw bpog ueml qlao"); // ✅ 16-char Gmail app password
+
+    Properties props = sender.getJavaMailProperties();
+    props.put("mail.transport.protocol", "smtp");
+    props.put("mail.smtp.auth", "true");
+    props.put("mail.smtp.starttls.enable", "true");
+    props.put("mail.smtp.starttls.required", "true");
+    props.put("mail.debug", "true");
+
+    return sender;
+  }
+
   @Bean
   public EmailGateway emailGateway(
-      @Value("${mail.provider:smtp}") String provider,
-      JavaMailSender javaMailSender,
-      WebClient.Builder webClientBuilder,
-      @Value("${sendgrid.apiKey:}") String sendgridApiKey) {
+          @Value("${mail.provider:smtp}") String provider,
+          JavaMailSender javaMailSender,
+          WebClient.Builder webClientBuilder,
+          @Value("${sendgrid.apiKey:}") String sendgridApiKey) {
     return switch (provider) {
       case "smtp" -> new SmtpEmailGateway(javaMailSender);
-      case "sendgrid-api" -> {
-        // Placeholder for future SendGrid API integration
-        throw new IllegalArgumentException("SendGrid API provider not yet implemented");
-      }
+      case "sendgrid-api" -> throw new IllegalArgumentException("SendGrid API provider not yet implemented");
       default -> throw new IllegalArgumentException("Unsupported mail.provider: " + provider);
     };
   }
-
-  /**
-   * Configure the JavaMailSender bean. Spring Boot automatically
-   * auto-configures JavaMailSender based on spring.mail.* properties when this
-   * bean is present; the default implementation uses JavaMailSenderImpl.
-   *
-   * @return a new JavaMailSender instance
-   */
-  @Bean
-  @ConfigurationProperties(prefix = "spring.mail")
-  public JavaMailSenderImpl javaMailSender() {
-    return new JavaMailSenderImpl();
-  }
-
 }

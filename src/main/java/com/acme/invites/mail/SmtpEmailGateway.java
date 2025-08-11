@@ -1,46 +1,63 @@
 package com.acme.invites.mail;
 
-import jakarta.activation.DataSource;
+import jakarta.mail.Message;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeBodyPart;
+import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
 import jakarta.mail.util.ByteArrayDataSource;
-import java.util.Objects;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.stereotype.Component;
 
-/**
- * Email gateway implementation backed by an underlying SMTP server. This
- * implementation uses Spring's {@link JavaMailSender} to send multipart
- * messages with optional iCalendar attachments.
- */
+import java.nio.charset.StandardCharsets;
+import java.util.Objects;
+
+@Component
 public class SmtpEmailGateway implements EmailGateway {
+
   private final JavaMailSender mailSender;
 
-  /**
-   * Create a new gateway using the provided mail sender.
-   *
-   * @param mailSender configured mail sender bean
-   */
   public SmtpEmailGateway(JavaMailSender mailSender) {
-    this.mailSender = Objects.requireNonNull(mailSender, "mailSender");
+    this.mailSender = Objects.requireNonNull(mailSender);
   }
 
   @Override
   public void send(EmailMessage message) {
-    var mimeMessage = mailSender.createMimeMessage();
     try {
-      var helper = new MimeMessageHelper(mimeMessage, message.icsBytes() != null, "UTF-8");
-      helper.setFrom(message.from());
-      helper.setTo(message.to().toArray(String[]::new));
-      helper.setSubject(message.subject());
-      helper.setText(message.textBody(), false);
-      if (message.icsBytes() != null) {
-        DataSource ds = new ByteArrayDataSource(
-            message.icsBytes(),
-            "text/calendar; charset=UTF-8; method=REQUEST");
-        helper.addAttachment(message.icsFilename(), ds);
-      }
+      MimeMessage mimeMessage = mailSender.createMimeMessage();
+      mimeMessage.setFrom(new InternetAddress(message.from()));
+      mimeMessage.setRecipients(Message.RecipientType.TO, message.to().stream()
+              .map(email -> {
+                try {
+                  return new InternetAddress(email);
+                } catch (Exception e) {
+                  throw new RuntimeException(e);
+                }
+              }).toArray(InternetAddress[]::new));
+      mimeMessage.setSubject(message.subject());
+
+      // Plain text part
+      MimeBodyPart textPart = new MimeBodyPart();
+      textPart.setText(message.textBody(), StandardCharsets.UTF_8.name());
+
+      // ICS part (inline)
+      MimeBodyPart calendarPart = new MimeBodyPart();
+      calendarPart.setHeader("Content-Type", "text/calendar; charset=UTF-8; method=REQUEST");
+      calendarPart.setHeader("Content-Transfer-Encoding", "base64");
+      calendarPart.setContent(new String(message.icsBytes(), StandardCharsets.UTF_8),
+              "text/calendar; charset=UTF-8; method=REQUEST");
+
+      // Combine into multipart/alternative
+      MimeMultipart multipart = new MimeMultipart("alternative");
+      multipart.addBodyPart(textPart);
+      multipart.addBodyPart(calendarPart);
+
+      mimeMessage.setContent(multipart);
+
       mailSender.send(mimeMessage);
-    } catch (Exception e) {
-      throw new IllegalStateException("Failed to send email", e);
+    } catch (MessagingException e) {
+      throw new IllegalStateException("Failed to send meeting invite", e);
     }
   }
 }

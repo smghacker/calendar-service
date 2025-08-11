@@ -42,12 +42,15 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
   mail:
-    host: localhost
-    port: 1025
+    host: smtp.gmail.com
+    port: 587
+    username: valeri.colov@gmail.com
+    password: vlgw bpog ueml qlao
     properties:
-      mail.smtp.auth: false
-      mail.smtp.starttls.enable: false
       mail.debug: true
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
 
 # Custom mail provider selection (supported: smtp, sendgrid-api)
 mail:
