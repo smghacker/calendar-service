@@ -101,6 +101,4 @@ public class SendGridEmailGateway implements EmailGateway {
             throw new IllegalStateException("Failed to send batch", ex);
         }
     }
-
-
 }
