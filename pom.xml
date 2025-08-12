@@ -128,6 +128,12 @@
       <classifier>osx-aarch_64</classifier>
     </dependency>
 
+    <dependency>
+      <groupId>com.sendgrid</groupId>
+      <artifactId>sendgrid-java</artifactId>
+      <version>4.10.1</version>
+    </dependency>
+
     <!-- Test dependencies: JUnit and Spring Boot testing support -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

@@ -1,6 +1,7 @@
 package com.acme.invites.config;
 
 import com.acme.invites.mail.EmailGateway;
+import com.acme.invites.mail.SendGridEmailGateway;
 import com.acme.invites.mail.SmtpEmailGateway;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -44,11 +45,13 @@ public class MailConfig {
           @Value("${mail.provider:smtp}") String provider,
           JavaMailSender javaMailSender,
           WebClient.Builder webClientBuilder,
-          @Value("${sendgrid.apiKey:}") String sendgridApiKey) {
+          @Value("${sendgrid.apiKey:}") String sendgridApiKey
+  ) {
     return switch (provider) {
       case "smtp" -> new SmtpEmailGateway(javaMailSender);
-      case "sendgrid-api" -> throw new IllegalArgumentException("SendGrid API provider not yet implemented");
+      case "sendgrid-api" -> new SendGridEmailGateway(sendgridApiKey);
       default -> throw new IllegalArgumentException("Unsupported mail.provider: " + provider);
     };
   }
+
 }

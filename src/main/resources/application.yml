@@ -54,7 +54,10 @@ spring:
 
 # Custom mail provider selection (supported: smtp, sendgrid-api)
 mail:
-  provider: smtp
+  provider: sendgrid-api
+
+sendgrid:
+  apiKey: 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
 
 logging:
   level:

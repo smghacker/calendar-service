@@ -37,18 +37,21 @@ public class SmtpEmailGateway implements EmailGateway {
               }).toArray(InternetAddress[]::new));
       mimeMessage.setSubject(message.subject());
 
-      // Plain text part
+      // 1. Text body
       MimeBodyPart textPart = new MimeBodyPart();
       textPart.setText(message.textBody(), StandardCharsets.UTF_8.name());
 
-      // ICS part (inline)
+      // 2. ICS body — sent as text/calendar MIME part
       MimeBodyPart calendarPart = new MimeBodyPart();
-      calendarPart.setHeader("Content-Type", "text/calendar; charset=UTF-8; method=REQUEST");
-      calendarPart.setHeader("Content-Transfer-Encoding", "base64");
-      calendarPart.setContent(new String(message.icsBytes(), StandardCharsets.UTF_8),
-              "text/calendar; charset=UTF-8; method=REQUEST");
+      calendarPart.setHeader("Content-Class", "urn:content-classes:calendarmessage");
 
-      // Combine into multipart/alternative
+      var calendarDataSource = new ByteArrayDataSource(
+              message.icsBytes(), "text/calendar; charset=UTF-8; method=REQUEST");
+
+      calendarPart.setDataHandler(new jakarta.activation.DataHandler(calendarDataSource));
+      calendarPart.setFileName(message.icsFilename());
+
+      // 3. Combine into multipart/alternative
       MimeMultipart multipart = new MimeMultipart("alternative");
       multipart.addBodyPart(textPart);
       multipart.addBodyPart(calendarPart);
