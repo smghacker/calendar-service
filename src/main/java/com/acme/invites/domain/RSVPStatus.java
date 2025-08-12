@@ -13,5 +13,5 @@ public enum RSVPStatus {
   /** The attendee has declined the meeting invitation. */
   DECLINED,
   /** The attendee has tentatively accepted the meeting invitation. */
-  TENTATIVE;
+  TENTATIVE
 }

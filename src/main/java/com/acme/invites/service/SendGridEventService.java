@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
@@ -19,9 +18,6 @@ public class SendGridEventService {
     private static final Logger log = LoggerFactory.getLogger(SendGridEventService.class);
 
     private final EmailDeliveryStatusEventRepository eventRepo;
-
-    // Fallback regex if custom_args.meeting_id is not available
-    private static final Pattern MEETING_ID_PATTERN = Pattern.compile("<([\\w-]+)@acme>");
 
     public SendGridEventService(EmailDeliveryStatusEventRepository eventRepo) {
         this.eventRepo = eventRepo;

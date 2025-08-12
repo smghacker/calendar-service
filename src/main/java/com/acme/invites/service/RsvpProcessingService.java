@@ -20,7 +20,6 @@ import net.fortuna.ical4j.model.property.Uid;
 import net.fortuna.ical4j.util.MapTimeZoneCache;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -31,7 +30,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.HexFormat;
-import java.util.Optional;
 import java.util.TimeZone;
 import java.util.UUID;
 
@@ -88,7 +86,7 @@ public class RsvpProcessingService {
         return;
       }
 
-      VEvent event = (VEvent) calendar.getComponent(Component.VEVENT);
+      VEvent event = calendar.getComponent(Component.VEVENT);
       if (event == null) {
         log.warn("No VEVENT found in REPLY");
         return;

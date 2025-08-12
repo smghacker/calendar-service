@@ -42,7 +42,6 @@ public class RsvpWebhookController {
 
   /**
    * Main webhook handler for RSVP (METHOD:REPLY) ICS payloads via SendGrid Inbound Parse.
-   *
    * Accepts raw MIME message in 'email' form field (as string).
    */
   @PostMapping(path = "/webhook", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

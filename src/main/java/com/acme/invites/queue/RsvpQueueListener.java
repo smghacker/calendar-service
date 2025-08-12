@@ -2,13 +2,14 @@ package com.acme.invites.queue;
 
 import com.acme.invites.service.RsvpProcessingService;
 import com.rabbitmq.client.Channel;
-import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.support.AmqpHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
+
+import java.nio.charset.StandardCharsets;
 
 @Component
 public class RsvpQueueListener {
