@@ -24,7 +24,7 @@ public class RsvpQueueListener {
     /**
      * Main consumer for the RSVP queue with manual ack + DLQ fallback.
      */
-    @RabbitListener(queues = RabbitConfig.QUEUE)
+    @RabbitListener(queues = "rsvp.queue")
     public void handle(RsvpMessage msg,
                        Channel channel,
                        @Header(AmqpHeaders.DELIVERY_TAG) long tag) {

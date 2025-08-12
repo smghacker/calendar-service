@@ -4,74 +4,80 @@ import com.acme.invites.domain.Meeting;
 import com.acme.invites.domain.Participant;
 import com.acme.invites.domain.RSVPStatus;
 import com.acme.invites.ics.IcsBuilder;
-import com.acme.invites.mail.EmailGateway;
-import com.acme.invites.mail.EmailMessage;
+import com.acme.invites.mail.EmailMessageBatch;
+import com.acme.invites.queue.EmailMessageDispatcher;
 import com.acme.invites.repository.MeetingRepository;
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Application service responsible for managing meetings: creation, update and
- * sending invitations. It coordinates persistence via the repository layer
- * and email sending via {@link EmailGateway}.
- */
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 @Service
 public class MeetingService {
-  private final MeetingRepository meetingRepository;
-  private final EmailGateway emailGateway;
 
-  public MeetingService(MeetingRepository meetingRepository, EmailGateway emailGateway) {
+  private static final int BATCH_SIZE = 500;
+
+  private final MeetingRepository meetingRepository;
+  private final EmailMessageDispatcher emailDispatcher;
+
+  public MeetingService(MeetingRepository meetingRepository, EmailMessageDispatcher emailDispatcher) {
     this.meetingRepository = meetingRepository;
-    this.emailGateway = emailGateway;
+    this.emailDispatcher = emailDispatcher;
   }
 
-  /**
-   * Creates a new meeting with the given details and immediately sends
-   * invitations to the participants via email.
-   *
-   * @param request incoming meeting creation request
-   * @return the persisted meeting entity
-   */
   @Transactional
   public Meeting createMeeting(com.acme.invites.web.CreateMeetingRequest request) {
-    // Build meeting entity
     Meeting meeting = Meeting.builder()
-        .uid(UUID.randomUUID() + "@acme")
-        .subject(request.subject())
-        .description(request.description())
-        .startsAtUtc(request.startsAt())
-        .endsAtUtc(request.endsAt())
-        .organizerEmail(request.organizerEmail())
-        .sequence(0)
-        .createdAt(Instant.now())
-        .build();
-    // Add participants
+            .uid(UUID.randomUUID() + "@acme")
+            .subject(request.subject())
+            .description(request.description())
+            .startsAtUtc(request.startsAt())
+            .endsAtUtc(request.endsAt())
+            .organizerEmail(request.organizerEmail())
+            .sequence(0)
+            .createdAt(Instant.now())
+            .build();
+
     for (String email : request.participants()) {
       Participant p = Participant.builder()
-          .email(email)
-          .status(RSVPStatus.PENDING)
-          .lastUpdateAt(null)
-          .build();
+              .email(email)
+              .status(RSVPStatus.PENDING)
+              .lastUpdateAt(null)
+              .build();
       meeting.addParticipant(p);
     }
-    // Persist meeting and participants
+
     Meeting saved = meetingRepository.save(meeting);
-    // Build iCalendar attachment once using the saved entity (with participants set)
     byte[] icsBytes = IcsBuilder.buildInvite(saved);
-    // Build and send email per recipient
-    List<String> toAll = saved.getParticipants().stream().map(Participant::getEmail).collect(Collectors.toList());
-    EmailMessage message = new EmailMessage(
-        saved.getOrganizerEmail(),
-        toAll,
-        saved.getSubject(),
-        saved.getDescription() != null ? saved.getDescription() : "",
-        icsBytes,
-        "invite.ics");
-    emailGateway.send(message);
+
+    // Batch send invitations
+    List<String> allRecipients = new ArrayList<>();
+    for (Participant p : saved.getParticipants()) {
+      allRecipients.add(p.getEmail());
+      if (allRecipients.size() == BATCH_SIZE) {
+        dispatchBatch(saved, allRecipients, icsBytes);
+        allRecipients.clear();
+      }
+    }
+    if (!allRecipients.isEmpty()) {
+      dispatchBatch(saved, allRecipients, icsBytes);
+    }
+
     return saved;
+  }
+
+  private void dispatchBatch(Meeting meeting, List<String> recipients, byte[] icsBytes) {
+    EmailMessageBatch batch = new EmailMessageBatch(
+            meeting.getOrganizerEmail(),
+            meeting.getSubject(),
+            meeting.getDescription() != null ? meeting.getDescription() : "",
+            recipients,
+            icsBytes,
+            "invite.ics"
+    );
+    emailDispatcher.sendBatch(batch); // sends to RabbitMQ
   }
 }

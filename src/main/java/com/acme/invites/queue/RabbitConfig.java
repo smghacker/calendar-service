@@ -9,60 +9,60 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitConfig {
 
-    public static final String EXCHANGE = "rsvp.exchange";
-    public static final String QUEUE = "rsvp.queue";
-    public static final String RETRY_QUEUE = "rsvp.retry.queue";
-    public static final String DLQ = "rsvp.dlq.queue";
+    record QueueGroup(
+            TopicExchange exchange,
+            Queue mainQueue,
+            Queue retryQueue,
+            Queue dlqQueue,
+            Binding mainBinding,
+            Binding retryBinding,
+            Binding dlqBinding
+    ) {}
 
     @Bean
-    public TopicExchange rsvpExchange() {
-        return new TopicExchange(EXCHANGE);
+    public QueueGroup rsvpQueueGroup() {
+        return queueGroup("rsvp", 15000);
     }
 
     @Bean
-    public Queue rsvpQueue() {
-        return QueueBuilder.durable(QUEUE)
-                .withArgument("x-dead-letter-exchange", EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", "rsvp.retry")
+    public QueueGroup emailQueueGroup() {
+        return queueGroup("email", 15000);
+    }
+
+    private QueueGroup queueGroup(String base, int retryDelayMillis) {
+        String exchangeName = base + ".exchange";
+        String mainQueueName = base + ".queue";
+        String retryQueueName = base + ".retry.queue";
+        String dlqQueueName = base + ".dlq.queue";
+
+        String routingMain = base + ".main";
+        String routingRetry = base + ".retry";
+        String routingDlq = base + ".dlq";
+
+        TopicExchange exchange = new TopicExchange(exchangeName);
+
+        Queue main = QueueBuilder.durable(mainQueueName)
+                .withArgument("x-dead-letter-exchange", exchangeName)
+                .withArgument("x-dead-letter-routing-key", routingRetry)
                 .build();
-    }
 
-    @Bean
-    public Queue rsvpRetryQueue() {
-        return QueueBuilder.durable(RETRY_QUEUE)
-                .withArgument("x-dead-letter-exchange", EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", "rsvp.main")
-                .withArgument("x-message-ttl", 15000) // 15 seconds retry delay
+        Queue retry = QueueBuilder.durable(retryQueueName)
+                .withArgument("x-dead-letter-exchange", exchangeName)
+                .withArgument("x-dead-letter-routing-key", routingMain)
+                .withArgument("x-message-ttl", retryDelayMillis)
                 .build();
-    }
 
-    @Bean
-    public Queue rsvpDlq() {
-        return QueueBuilder.durable(DLQ).build();
-    }
+        Queue dlq = QueueBuilder.durable(dlqQueueName).build();
 
-    @Bean
-    public Binding bindingMain() {
-        return BindingBuilder
-                .bind(rsvpQueue())
-                .to(rsvpExchange())
-                .with("rsvp.main");
-    }
-
-    @Bean
-    public Binding bindingRetry() {
-        return BindingBuilder
-                .bind(rsvpRetryQueue())
-                .to(rsvpExchange())
-                .with("rsvp.retry");
-    }
-
-    @Bean
-    public Binding bindingDlq() {
-        return BindingBuilder
-                .bind(rsvpDlq())
-                .to(rsvpExchange())
-                .with("rsvp.dlq");
+        return new QueueGroup(
+                exchange,
+                main,
+                retry,
+                dlq,
+                BindingBuilder.bind(main).to(exchange).with(routingMain),
+                BindingBuilder.bind(retry).to(exchange).with(routingRetry),
+                BindingBuilder.bind(dlq).to(exchange).with(routingDlq)
+        );
     }
 
     @Bean
