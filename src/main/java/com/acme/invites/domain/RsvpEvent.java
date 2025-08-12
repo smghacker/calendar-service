@@ -49,7 +49,7 @@ public class RsvpEvent {
   private RSVPStatus status;
 
   @Column(name = "raw_payload", columnDefinition = "text")
-  private Object rawPayload;
+  private String rawPayload;
 
   @Column(name = "received_at", nullable = false)
   @Builder.Default

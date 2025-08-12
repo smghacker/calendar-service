@@ -10,6 +10,8 @@ import com.acme.invites.repository.RsvpEventRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -39,10 +41,17 @@ public class RsvpProcessingService {
   // Patterns tolerant to surrounding parameters/spacing
   private static final Pattern UID = Pattern.compile("(?m)^UID[:;](.+)$");
   private static final Pattern SEQ = Pattern.compile("(?m)^SEQUENCE[:;](\\d+)$");
-  private static final Pattern PARTSTAT = Pattern.compile("(?m)^PARTSTAT[:;]?(ACCEPTED|DECLINED|TENTATIVE)$");
+
+  private static final Pattern PARTSTAT =
+          Pattern.compile("PARTSTAT[=:](ACCEPTED|DECLINED|TENTATIVE)", Pattern.CASE_INSENSITIVE);
+
   private static final Pattern ATTENDEE =
           Pattern.compile("(?m)^ATTENDEE[^:]*:mailto:([^\\s\\r\\n;]+)", Pattern.CASE_INSENSITIVE);
   private static final Pattern METHOD = Pattern.compile("(?m)^METHOD[:;]REPLY$", Pattern.CASE_INSENSITIVE);
+
+  private static final Pattern DTSTAMP =
+          Pattern.compile("(?m)^DTSTAMP[:;](\\d{8}T\\d{6}Z)$");
+
 
   public RsvpProcessingService(
           RsvpEventRepository rsvpRepo,
@@ -98,8 +107,11 @@ public class RsvpProcessingService {
         return;
       }
 
+      Instant receivedAt = first(DTSTAMP.matcher(text))
+              .map(RsvpProcessingService::parseTimestamp)
+              .orElse(Instant.now()); // fallback if DTSTAMP is missing
       upsertRsvp(uid, attendee, seq, status, text);
-      applyToParticipant(uid, attendee, status, seq);
+      applyToParticipant(uid, attendee, status, seq, receivedAt);
     } catch (Exception e) {
       log.error("Failed processing RSVP", e);
     }
@@ -109,8 +121,18 @@ public class RsvpProcessingService {
     return m.find() ? Optional.of(m.group(1).trim()) : Optional.empty();
   }
 
+  private static Instant parseTimestamp(String dtstamp) {
+    try {
+      var formatter = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmssX").withZone(ZoneOffset.UTC);
+      return Instant.from(formatter.parse(dtstamp));
+    } catch (Exception e) {
+      log.warn("Failed to parse DTSTAMP: {}", dtstamp, e);
+      return Instant.now();
+    }
+  }
+
   @Transactional
-  protected void applyToParticipant(String meetingUid, String attendeeEmail, RSVPStatus status, int seq) {
+  protected void applyToParticipant(String meetingUid, String attendeeEmail, RSVPStatus status, int seq, Instant receivedAt) {
     Meeting meeting = meetingRepo.findByUid(meetingUid).orElse(null);
     if (meeting == null) {
       log.warn("Meeting not found for UID {}", meetingUid);
@@ -123,17 +145,18 @@ public class RsvpProcessingService {
       return;
     }
 
-    // 🛡 Prevent applying stale RSVP status
-    if (p.getSequenceNum() != null && seq <= p.getSequenceNum()) {
-      log.info("Skipping stale RSVP for {}: received seq={}, current={}", attendeeEmail, seq, p.getSequenceNum());
+    // Only apply if this RSVP is newer than lastUpdateAt
+    if (p.getLastUpdateAt() != null && !receivedAt.isAfter(p.getLastUpdateAt())) {
+      log.info("Skipping stale RSVP for {}: receivedAt={}, lastUpdateAt={}", attendeeEmail, receivedAt, p.getLastUpdateAt());
       return;
     }
 
     p.setStatus(status);
-    p.setLastUpdateAt(Instant.now());
-    p.setSequenceNum(seq); // ✅ Track last-seen SEQ
+    p.setLastUpdateAt(receivedAt);
+    p.setSequenceNum(seq); // still stored for logging/debugging
     participantRepo.save(p);
   }
+
 
 
   @Transactional
