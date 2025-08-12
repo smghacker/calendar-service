@@ -62,12 +62,6 @@
       <scope>runtime</scope>
     </dependency>
 
-    <!-- Email support via JavaMail; used by SmtpEmailGateway -->
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-mail</artifactId>
-    </dependency>
-
     <!-- Lombok reduces boilerplate (getters/setters/constructors). -->
     <dependency>
       <groupId>org.projectlombok</groupId>

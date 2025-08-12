@@ -44,7 +44,6 @@ public class SendGridEmailGateway implements EmailGateway {
 
             if (batch.meetingId() != null) {
                 p.addCustomArg("meetingId", batch.meetingId().toString());
-                p.addHeader("smtp-id", "<meeting-" + batch.meetingId() + "@acme>");
             }
 
             mail.addPersonalization(p);

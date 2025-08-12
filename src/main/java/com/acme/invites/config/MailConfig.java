@@ -22,28 +22,8 @@ import java.util.Properties;
 public class MailConfig {
 
   @Bean
-  public JavaMailSender javaMailSender() {
-    JavaMailSenderImpl sender = new JavaMailSenderImpl();
-    sender.setHost("smtp.gmail.com");
-    sender.setPort(587);
-    sender.setUsername("valeri.colov@gmail.com");
-    sender.setPassword("vlgw bpog ueml qlao"); // ✅ 16-char Gmail app password
-
-    Properties props = sender.getJavaMailProperties();
-    props.put("mail.transport.protocol", "smtp");
-    props.put("mail.smtp.auth", "true");
-    props.put("mail.smtp.starttls.enable", "true");
-    props.put("mail.smtp.starttls.required", "true");
-    props.put("mail.debug", "true");
-
-    return sender;
-  }
-
-  @Bean
   public EmailGateway emailGateway(
           @Value("${mail.provider:smtp}") String provider,
-          JavaMailSender javaMailSender,
-          WebClient.Builder webClientBuilder,
           @Value("${sendgrid.apiKey:}") String sendgridApiKey
   ) {
     return switch (provider) {
