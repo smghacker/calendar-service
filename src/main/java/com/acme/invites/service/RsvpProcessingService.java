@@ -1,3 +1,4 @@
+
 package com.acme.invites.service;
 
 import com.acme.invites.domain.Meeting;
@@ -7,27 +8,32 @@ import com.acme.invites.domain.RsvpEvent;
 import com.acme.invites.repository.MeetingRepository;
 import com.acme.invites.repository.ParticipantRepository;
 import com.acme.invites.repository.RsvpEventRepository;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.util.HexFormat;
-import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import net.fortuna.ical4j.data.CalendarBuilder;
+import net.fortuna.ical4j.model.Calendar;
+import net.fortuna.ical4j.model.Component;
+import net.fortuna.ical4j.model.Property;
+import net.fortuna.ical4j.model.component.VEvent;
+import net.fortuna.ical4j.model.property.Attendee;
+import net.fortuna.ical4j.model.property.Method;
+import net.fortuna.ical4j.model.property.Sequence;
+import net.fortuna.ical4j.model.property.Uid;
+import net.fortuna.ical4j.util.MapTimeZoneCache;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Very small parser for iCalendar replies (METHOD:REPLY).
- * Looks for UID, ATTENDEE (mailto:), SEQUENCE, PARTSTAT in text parts.
- * For a production system you’d use a robust ICS/MIME parser.
- */
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.Optional;
+import java.util.TimeZone;
+
 @Service
 public class RsvpProcessingService {
   private static final Logger log = LoggerFactory.getLogger(RsvpProcessingService.class);
@@ -35,23 +41,7 @@ public class RsvpProcessingService {
   private final RsvpEventRepository rsvpRepo;
   private final ParticipantRepository participantRepo;
   private final MeetingRepository meetingRepo;
-
   private final String secret;
-
-  // Patterns tolerant to surrounding parameters/spacing
-  private static final Pattern UID = Pattern.compile("(?m)^UID[:;](.+)$");
-  private static final Pattern SEQ = Pattern.compile("(?m)^SEQUENCE[:;](\\d+)$");
-
-  private static final Pattern PARTSTAT =
-          Pattern.compile("PARTSTAT[=:](ACCEPTED|DECLINED|TENTATIVE)", Pattern.CASE_INSENSITIVE);
-
-  private static final Pattern ATTENDEE =
-          Pattern.compile("(?m)^ATTENDEE[^:]*:mailto:([^\\s\\r\\n;]+)", Pattern.CASE_INSENSITIVE);
-  private static final Pattern METHOD = Pattern.compile("(?m)^METHOD[:;]REPLY$", Pattern.CASE_INSENSITIVE);
-
-  private static final Pattern DTSTAMP =
-          Pattern.compile("(?m)^DTSTAMP[:;](\\d{8}T\\d{6}Z)$");
-
 
   public RsvpProcessingService(
           RsvpEventRepository rsvpRepo,
@@ -62,16 +52,15 @@ public class RsvpProcessingService {
     this.participantRepo = participantRepo;
     this.meetingRepo = meetingRepo;
     this.secret = secret == null ? "" : secret;
+
+    System.setProperty("net.fortuna.ical4j.timezone.cache.impl", MapTimeZoneCache.class.getName());
+    TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
   }
 
   public boolean verifySignature(String header, byte[] body) {
-    if (secret.isEmpty()) {
-      // No secret configured → accept all (dev mode).
-      return true;
-    }
-    if (header == null || !header.startsWith("sha256=")) {
-      return false;
-    }
+    if (secret.isEmpty()) return true;
+    if (header == null || !header.startsWith("sha256=")) return false;
+
     String provided = header.substring("sha256=".length()).trim();
     try {
       var mac = MessageDigest.getInstance("SHA-256");
@@ -89,45 +78,45 @@ public class RsvpProcessingService {
 
   @Async
   public void processAsync(byte[] raw) {
-    try {
-      String text = new String(raw, StandardCharsets.UTF_8);
-      if (!METHOD.matcher(text).find()) {
+    try (ByteArrayInputStream in = new ByteArrayInputStream(raw)) {
+      CalendarBuilder builder = new CalendarBuilder();
+      Calendar calendar = builder.build(in);
+
+      if (!Method.REPLY.equals(calendar.getMethod())) {
         log.info("Ignoring non-REPLY payload");
         return;
       }
-      String uid = first(UID.matcher(text)).orElse(null);
-      String attendee = first(ATTENDEE.matcher(text)).orElse(null);
-      Integer seq = first(SEQ.matcher(text)).map(Integer::parseInt).orElse(0);
-      RSVPStatus status = first(PARTSTAT.matcher(text))
-              .map(s -> RSVPStatus.valueOf(s))
-              .orElse(null);
+
+      VEvent event = (VEvent) calendar.getComponent(Component.VEVENT);
+      if (event == null) {
+        log.warn("No VEVENT found in REPLY");
+        return;
+      }
+
+      Uid uid = event.getUid();
+      Sequence sequence = event.getSequence();
+      Property partstatProp = event.getProperty("ATTENDEE");
+      Attendee attendee = partstatProp instanceof Attendee ? (Attendee) partstatProp : null;
+
+      RSVPStatus status = null;
+      if (attendee != null && attendee.getParameter("PARTSTAT") != null) {
+        status = RSVPStatus.valueOf(attendee.getParameter("PARTSTAT").getValue());
+      }
 
       if (uid == null || attendee == null || status == null) {
         log.warn("Incomplete RSVP: uid={}, attendee={}, status={}", uid, attendee, status);
         return;
       }
 
-      Instant receivedAt = first(DTSTAMP.matcher(text))
-              .map(RsvpProcessingService::parseTimestamp)
-              .orElse(Instant.now()); // fallback if DTSTAMP is missing
-      upsertRsvp(uid, attendee, seq, status, text);
-      applyToParticipant(uid, attendee, status, seq, receivedAt);
+      Instant receivedAt = event.getDateStamp() != null
+              ? event.getDateStamp().getDate().toInstant()
+              : Instant.now();
+
+      upsertRsvp(uid.getValue(), attendee.getCalAddress().getSchemeSpecificPart(), sequence != null ? sequence.getSequenceNo() : 0, status, new String(raw, StandardCharsets.UTF_8));
+      applyToParticipant(uid.getValue(), attendee.getCalAddress().getSchemeSpecificPart(), status, sequence != null ? sequence.getSequenceNo() : 0, receivedAt);
+
     } catch (Exception e) {
       log.error("Failed processing RSVP", e);
-    }
-  }
-
-  private static Optional<String> first(Matcher m) {
-    return m.find() ? Optional.of(m.group(1).trim()) : Optional.empty();
-  }
-
-  private static Instant parseTimestamp(String dtstamp) {
-    try {
-      var formatter = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmssX").withZone(ZoneOffset.UTC);
-      return Instant.from(formatter.parse(dtstamp));
-    } catch (Exception e) {
-      log.warn("Failed to parse DTSTAMP: {}", dtstamp, e);
-      return Instant.now();
     }
   }
 
@@ -145,7 +134,6 @@ public class RsvpProcessingService {
       return;
     }
 
-    // Only apply if this RSVP is newer than lastUpdateAt
     if (p.getLastUpdateAt() != null && !receivedAt.isAfter(p.getLastUpdateAt())) {
       log.info("Skipping stale RSVP for {}: receivedAt={}, lastUpdateAt={}", attendeeEmail, receivedAt, p.getLastUpdateAt());
       return;
@@ -153,26 +141,22 @@ public class RsvpProcessingService {
 
     p.setStatus(status);
     p.setLastUpdateAt(receivedAt);
-    p.setSequenceNum(seq); // still stored for logging/debugging
+    p.setSequenceNum(seq);
     participantRepo.save(p);
   }
 
-
-
   @Transactional
   protected void upsertRsvp(String meetingUid, String attendee, int seq, RSVPStatus status, String rawText) {
-    // rely on DB unique constraint (meeting_uid, attendee_email, sequence) to dedupe
     RsvpEvent ev = RsvpEvent.builder()
             .meetingUid(meetingUid)
             .attendeeEmail(attendee)
             .sequence(seq)
             .status(status)
-            .rawPayload(rawText)  // stored as JSONB column; raw text is fine too
+            .rawPayload(rawText)
             .build();
     try {
       rsvpRepo.save(ev);
     } catch (Exception e) {
-      // duplicate → ignore
       log.debug("RSVP duplicate ignored: uid={}, attendee={}, seq={}", meetingUid, attendee, seq);
     }
   }
