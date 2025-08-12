@@ -1,3 +1,6 @@
+# ----------------------------------------
+# Default (used if no profile is set)
+# ----------------------------------------
 server:
   port: 8080
 
@@ -43,24 +46,31 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
   mail:
-    host: smtp.gmail.com
-    port: 587
-    username: valeri.colov@gmail.com
-    password: vlgw bpog ueml qlao
+    host: localhost
+    port: 1025
+    username:
+    password:
     properties:
       mail.debug: true
-      mail.smtp.auth: true
-      mail.smtp.starttls.enable: true
-      mail.smtp.starttls.required: true
+      mail.smtp.auth: false
+      mail.smtp.starttls.enable: false
 
-# Custom mail provider selection (supported: smtp, sendgrid-api)
 mail:
   provider: sendgrid-api
 
 sendgrid:
-  apiKey: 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
+  apiKey: dummy-api-key
+  base-url: http://sendgrid-mock:8089/v3
 
 logging:
   level:
-    com.acme.invites: INFO
+    com.acme.invites: DEBUG
     org.flywaydb: DEBUG
+
+---
+spring:
+  profiles: real
+
+sendgrid:
+  apiKey: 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
+  base-url: https://api.sendgrid.com/v3
