@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,7 +20,7 @@ public class SendGridEventService {
 
     private final EmailDeliveryStatusEventRepository eventRepo;
 
-    // Extracts <meeting-uuid>@acme from smtp-id
+    // Fallback regex if custom_args.meeting_id is not available
     private static final Pattern MEETING_ID_PATTERN = Pattern.compile("<([\\w-]+)@acme>");
 
     public SendGridEventService(EmailDeliveryStatusEventRepository eventRepo) {
@@ -28,9 +29,9 @@ public class SendGridEventService {
 
     public void process(List<SendGridEvent> events) {
         for (SendGridEvent e : events) {
-            String meetingId = extractMeetingId(e.smtpId());
+            UUID meetingId = extractMeetingId(e);
             if (meetingId == null) {
-                log.warn("Could not extract meeting ID from smtp-id: {}", e.smtpId());
+                log.warn("Could not extract meeting ID from SendGrid event: smtp-id={}, meetingId={}", e.smtpId(), e.meetingId());
                 continue;
             }
 
@@ -50,9 +51,30 @@ public class SendGridEventService {
         }
     }
 
-    private static String extractMeetingId(String smtpId) {
-        if (smtpId == null) return null;
-        Matcher matcher = MEETING_ID_PATTERN.matcher(smtpId);
-        return matcher.find() ? matcher.group(1) : null;
+    private static UUID extractMeetingId(SendGridEvent event) {
+        // Preferred: top-level meetingId
+        if (event.meetingId() != null) {
+            try {
+                return UUID.fromString(event.meetingId());
+            } catch (IllegalArgumentException ex) {
+                log.warn("Invalid UUID in top-level meetingId: {}", event.meetingId());
+            }
+        }
+
+        // Fallback: parse from smtp-id
+        String smtpId = event.smtpId();
+        if (smtpId != null) {
+            Matcher matcher = MEETING_ID_PATTERN.matcher(smtpId);
+            if (matcher.find()) {
+                try {
+                    return UUID.fromString(matcher.group(1));
+                } catch (IllegalArgumentException ex) {
+                    log.warn("Invalid UUID in smtp-id pattern match: {}", matcher.group(1));
+                }
+            }
+        }
+
+        return null;
     }
+
 }

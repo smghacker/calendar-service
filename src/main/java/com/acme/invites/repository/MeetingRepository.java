@@ -2,6 +2,8 @@ package com.acme.invites.repository;
 
 import com.acme.invites.domain.Meeting;
 import java.util.Optional;
+import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -18,5 +20,5 @@ public interface MeetingRepository extends JpaRepository<Meeting, Long> {
    * @param uid unique identifier for the meeting
    * @return optional meeting, empty if none found
    */
-  Optional<Meeting> findByUid(String uid);
+  Optional<Meeting> findByUid(UUID uid);
 }

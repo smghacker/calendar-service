@@ -6,63 +6,109 @@ import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.Map;
+
 @Configuration
 public class RabbitConfig {
 
-    record QueueGroup(
-            TopicExchange exchange,
-            Queue mainQueue,
-            Queue retryQueue,
-            Queue dlqQueue,
-            Binding mainBinding,
-            Binding retryBinding,
-            Binding dlqBinding
-    ) {}
+    private static final int DEFAULT_RETRY_DELAY_MS = 15000;
 
-    @Bean
-    public QueueGroup rsvpQueueGroup() {
-        return queueGroup("rsvp", 15000);
+    private record QueueNames(String base, String exchange, String main, String retry, String dlq,
+                              String routingMain, String routingRetry, String routingDlq) {
+
+        static QueueNames of(String base) {
+            return new QueueNames(
+                    base,
+                    base + ".exchange",
+                    base + ".queue",
+                    base + ".retry.queue",
+                    base + ".dlq.queue",
+                    base + ".main",
+                    base + ".retry",
+                    base + ".dlq"
+            );
+        }
     }
 
-    @Bean
-    public QueueGroup emailQueueGroup() {
-        return queueGroup("email", 15000);
+    // === RSVP ===
+    private final QueueNames rsvp = QueueNames.of("rsvp");
+
+    @Bean public TopicExchange rsvpExchange() { return new TopicExchange(rsvp.exchange()); }
+
+    @Bean public Queue rsvpQueue() {
+        return durableWithDlq(rsvp.main(), rsvp.exchange(), rsvp.routingRetry());
     }
 
-    private QueueGroup queueGroup(String base, int retryDelayMillis) {
-        String exchangeName = base + ".exchange";
-        String mainQueueName = base + ".queue";
-        String retryQueueName = base + ".retry.queue";
-        String dlqQueueName = base + ".dlq.queue";
+    @Bean public Queue rsvpRetryQueue() {
+        return retryQueue(rsvp.retry(), rsvp.exchange(), rsvp.routingMain(), DEFAULT_RETRY_DELAY_MS);
+    }
 
-        String routingMain = base + ".main";
-        String routingRetry = base + ".retry";
-        String routingDlq = base + ".dlq";
+    @Bean public Queue rsvpDlqQueue() {
+        return QueueBuilder.durable(rsvp.dlq()).build();
+    }
 
-        TopicExchange exchange = new TopicExchange(exchangeName);
+    @Bean public Binding rsvpMainBinding() {
+        return bind(rsvpQueue(), rsvpExchange(), rsvp.routingMain());
+    }
 
-        Queue main = QueueBuilder.durable(mainQueueName)
-                .withArgument("x-dead-letter-exchange", exchangeName)
-                .withArgument("x-dead-letter-routing-key", routingRetry)
-                .build();
+    @Bean public Binding rsvpRetryBinding() {
+        return bind(rsvpRetryQueue(), rsvpExchange(), rsvp.routingRetry());
+    }
 
-        Queue retry = QueueBuilder.durable(retryQueueName)
-                .withArgument("x-dead-letter-exchange", exchangeName)
-                .withArgument("x-dead-letter-routing-key", routingMain)
-                .withArgument("x-message-ttl", retryDelayMillis)
-                .build();
+    @Bean public Binding rsvpDlqBinding() {
+        return bind(rsvpDlqQueue(), rsvpExchange(), rsvp.routingDlq());
+    }
 
-        Queue dlq = QueueBuilder.durable(dlqQueueName).build();
+    // === EMAIL ===
+    private final QueueNames email = QueueNames.of("email");
 
-        return new QueueGroup(
-                exchange,
-                main,
-                retry,
-                dlq,
-                BindingBuilder.bind(main).to(exchange).with(routingMain),
-                BindingBuilder.bind(retry).to(exchange).with(routingRetry),
-                BindingBuilder.bind(dlq).to(exchange).with(routingDlq)
-        );
+    @Bean public TopicExchange emailExchange() { return new TopicExchange(email.exchange()); }
+
+    @Bean public Queue emailQueue() {
+        return durableWithDlq(email.main(), email.exchange(), email.routingRetry());
+    }
+
+    @Bean public Queue emailRetryQueue() {
+        return retryQueue(email.retry(), email.exchange(), email.routingMain(), DEFAULT_RETRY_DELAY_MS);
+    }
+
+    @Bean public Queue emailDlqQueue() {
+        return QueueBuilder.durable(email.dlq()).build();
+    }
+
+    @Bean public Binding emailMainBinding() {
+        return bind(emailQueue(), emailExchange(), email.routingMain());
+    }
+
+    @Bean public Binding emailRetryBinding() {
+        return bind(emailRetryQueue(), emailExchange(), email.routingRetry());
+    }
+
+    @Bean public Binding emailDlqBinding() {
+        return bind(emailDlqQueue(), emailExchange(), email.routingDlq());
+    }
+
+    // === Common builder methods ===
+
+    private Queue durableWithDlq(String name, String dlx, String dlrk) {
+        return QueueBuilder.durable(name)
+                .withArguments(Map.of(
+                        "x-dead-letter-exchange", dlx,
+                        "x-dead-letter-routing-key", dlrk
+                )).build();
+    }
+
+    private Queue retryQueue(String name, String dlx, String dlrk, int ttlMs) {
+        return QueueBuilder.durable(name)
+                .withArguments(Map.of(
+                        "x-dead-letter-exchange", dlx,
+                        "x-dead-letter-routing-key", dlrk,
+                        "x-message-ttl", ttlMs
+                )).build();
+    }
+
+    private Binding bind(Queue queue, TopicExchange exchange, String routingKey) {
+        return BindingBuilder.bind(queue).to(exchange).with(routingKey);
     }
 
     @Bean

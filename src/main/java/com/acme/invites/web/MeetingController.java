@@ -6,6 +6,7 @@ import com.acme.invites.service.MeetingService;
 import com.acme.invites.web.dto.MeetingDetailsResponse;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -66,7 +67,7 @@ public class MeetingController {
   }
 
   @GetMapping("/meetings/{uid}")
-  public ResponseEntity<MeetingDetailsResponse> getMeeting(@PathVariable String uid) {
+  public ResponseEntity<MeetingDetailsResponse> getMeeting(@PathVariable UUID uid) {
     return meetingRepository.findByUid(uid)
             .map(meeting -> {
               List<MeetingDetailsResponse.ParticipantDto> participants =

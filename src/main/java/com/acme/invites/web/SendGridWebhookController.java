@@ -24,6 +24,9 @@ public class SendGridWebhookController {
     @PostMapping("/events")
     public ResponseEntity<Void> handleSendGridEvents(@RequestBody List<SendGridEvent> events) {
         log.info("Received {} SendGrid events", events.size());
+        for (SendGridEvent event : events) {
+            log.info(event.toString());
+        }
         eventService.process(events);
         return ResponseEntity.ok().build();
     }

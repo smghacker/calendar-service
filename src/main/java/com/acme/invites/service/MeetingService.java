@@ -31,7 +31,7 @@ public class MeetingService {
   @Transactional
   public Meeting createMeeting(com.acme.invites.web.CreateMeetingRequest request) {
     Meeting meeting = Meeting.builder()
-            .uid(UUID.randomUUID() + "@acme")
+            .uid(UUID.randomUUID())
             .subject(request.subject())
             .description(request.description())
             .startsAtUtc(request.startsAt())
@@ -76,7 +76,8 @@ public class MeetingService {
             meeting.getDescription() != null ? meeting.getDescription() : "",
             recipients,
             icsBytes,
-            "invite.ics"
+            "invite.ics",
+            meeting.getUid()
     );
     emailDispatcher.sendBatch(batch); // sends to RabbitMQ
   }

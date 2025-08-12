@@ -12,6 +12,8 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -38,7 +40,7 @@ public class Meeting {
   private Long id;
 
   @Column(name = "uid", nullable = false, unique = true)
-  private String uid;
+  private UUID uid;
 
   @Column(name = "subject", nullable = false)
   private String subject;

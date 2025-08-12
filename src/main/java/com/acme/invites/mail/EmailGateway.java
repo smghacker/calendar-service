@@ -14,5 +14,5 @@ public interface EmailGateway {
    *
    * @param message the email message to send
    */
-  void send(EmailMessage message);
+  void send(EmailMessageBatch message);
 }

@@ -16,6 +16,6 @@ public class EmailBatchConsumer {
 
     @RabbitListener(queues = "email.queue")
     public void handleEmailBatch(EmailMessageBatch batch) {
-        gateway.sendBatch(batch);
+        gateway.send(batch);
     }
 }

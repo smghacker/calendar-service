@@ -36,7 +36,7 @@ public final class IcsBuilder {
 
   public static byte[] buildInvite(Meeting meeting) {
     // UID
-    String uid = meeting.getUid() != null ? meeting.getUid() : UUID.randomUUID() + "@invites";
+    UUID uid = meeting.getUid() != null ? meeting.getUid() : UUID.randomUUID();
 
     // Times in UTC
     var startUtc = meeting.getStartsAtUtc().withZoneSameInstant(ZoneOffset.UTC);
@@ -46,7 +46,7 @@ public final class IcsBuilder {
 
     // VEVENT
     VEvent event = new VEvent();
-    event.getProperties().add(new Uid(uid));
+    event.getProperties().add(new Uid(uid.toString()));
     event.getProperties().add(new DtStamp(new DateTime(java.util.Date.from(Instant.now())))); // ✅ Required
     event.getProperties().add(dtStart);
     event.getProperties().add(dtEnd);

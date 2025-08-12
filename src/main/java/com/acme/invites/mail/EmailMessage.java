@@ -1,6 +1,7 @@
 package com.acme.invites.mail;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Value object representing the contents of an email to be sent. Attachments
@@ -14,5 +15,6 @@ public record EmailMessage(
     String subject,
     String textBody,
     byte[] icsBytes,
-    String icsFilename) {
+    String icsFilename,
+    UUID meetingId) {
 }

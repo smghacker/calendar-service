@@ -33,6 +33,7 @@ import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.TimeZone;
+import java.util.UUID;
 
 @Service
 public class RsvpProcessingService {
@@ -113,7 +114,7 @@ public class RsvpProcessingService {
               : Instant.now();
 
       upsertRsvp(uid.getValue(), attendee.getCalAddress().getSchemeSpecificPart(), sequence != null ? sequence.getSequenceNo() : 0, status, new String(raw, StandardCharsets.UTF_8));
-      applyToParticipant(uid.getValue(), attendee.getCalAddress().getSchemeSpecificPart(), status, sequence != null ? sequence.getSequenceNo() : 0, receivedAt);
+      applyToParticipant(UUID.fromString(uid.getValue()), attendee.getCalAddress().getSchemeSpecificPart(), status, sequence != null ? sequence.getSequenceNo() : 0, receivedAt);
 
     } catch (Exception e) {
       log.error("Failed processing RSVP", e);
@@ -121,7 +122,7 @@ public class RsvpProcessingService {
   }
 
   @Transactional
-  protected void applyToParticipant(String meetingUid, String attendeeEmail, RSVPStatus status, int seq, Instant receivedAt) {
+  protected void applyToParticipant(UUID meetingUid, String attendeeEmail, RSVPStatus status, int seq, Instant receivedAt) {
     Meeting meeting = meetingRepo.findByUid(meetingUid).orElse(null);
     if (meeting == null) {
       log.warn("Meeting not found for UID {}", meetingUid);

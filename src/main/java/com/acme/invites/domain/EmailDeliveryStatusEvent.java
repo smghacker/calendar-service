@@ -3,6 +3,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "email_delivery_status_events")
@@ -17,8 +18,8 @@ public class EmailDeliveryStatusEvent {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private String meetingId;
+    @Column(name = "meeting_id", nullable = false)
+    private UUID meetingId;
 
     @Column(nullable = false)
     private String recipientEmail;
