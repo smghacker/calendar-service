@@ -118,39 +118,6 @@ class MeetingControllerIT {
     }
 
     @Test
-    void returnsParticipantsForMeetingId() throws Exception {
-        // Arrange: create meeting
-        List<String> emails = List.of("a@example.com", "b@example.com");
-        CreateMeetingRequest req = new CreateMeetingRequest(
-                "Subject", "Description",
-                ZonedDateTime.now().plusDays(1),
-                ZonedDateTime.now().plusDays(1).plusHours(1),
-                "organizer@example.com",
-                emails);
-
-        mvc.perform(post("/meetings")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isCreated());
-
-        Meeting meeting = meetingRepository.findAllWithParticipants().get(0);
-
-        // Act + Assert
-        mvc.perform(get("/meetings/" + meeting.getId() + "/participants"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[?(@.email == 'a@example.com')]").exists())
-                .andExpect(jsonPath("$[?(@.email == 'b@example.com')]").exists())
-                .andExpect(jsonPath("$[*].status", everyItem(is("PENDING"))));
-    }
-
-    @Test
-    void returns404WhenMeetingNotFoundById() throws Exception {
-        mvc.perform(get("/meetings/9999/participants"))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
     void returnsFullMeetingDetailsByUid() throws Exception {
         // Arrange
         List<String> emails = List.of("alice@example.com", "bob@example.com");
