@@ -98,13 +98,4 @@ public class RsvpWebhookController {
     }
     return null;
   }
-
-
-  /**
-   * Lightweight healthcheck endpoint for webhook senders that test the URL.
-   */
-  @GetMapping("/webhook")
-  public ResponseEntity<String> ping() {
-    return ResponseEntity.ok("ok");
-  }
 }
