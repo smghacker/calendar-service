@@ -24,7 +24,7 @@ public class EmailBatchConsumer {
     private final SendGridEmailGateway gateway;
 
     @SneakyThrows
-    @RabbitListener(queues = "email.queue")
+    @RabbitListener(queues = "email.queue", containerFactory = "highThroughputFactory")
     public void handleEmailBatch(EmailMessageBatch batch, Channel channel, Message message) {
         long tag = message.getMessageProperties().getDeliveryTag();
         try {

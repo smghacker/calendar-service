@@ -20,7 +20,7 @@ public class SendGridEventListener {
 
     private final SendGridEventService eventService;
 
-    @RabbitListener(queues = "sendgrid.queue")
+    @RabbitListener(queues = "sendgrid.queue", containerFactory = "highThroughputFactory")
     public void handle(List<SendGridEvent> events, Channel channel, Message message) {
         long tag = message.getMessageProperties().getDeliveryTag();
         try {
