@@ -17,13 +17,28 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
-        Map<String, String> errors = new HashMap<>();
+    public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
+        var errors = new java.util.ArrayList<Map<String, String>>();
+
+        // Field-level violations
         for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
-            errors.put(fieldError.getField(), fieldError.getDefaultMessage());
+            errors.add(Map.of(
+                    "field", fieldError.getField(),
+                    "message", fieldError.getDefaultMessage()
+            ));
         }
-        return ResponseEntity.badRequest().body(errors);
+
+        // Global (class-level) violations — like @ChronologicalDates
+        ex.getBindingResult().getGlobalErrors().forEach(error -> {
+            errors.add(Map.of(
+                    "field", "global",  // you could change this to the class name if you prefer
+                    "message", error.getDefaultMessage()
+            ));
+        });
+
+        return ResponseEntity.badRequest().body(Map.of("errors", errors));
     }
+
 
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<Map<String, String>> handleConstraint(ConstraintViolationException ex) {

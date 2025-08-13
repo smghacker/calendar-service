@@ -11,6 +11,7 @@ import com.sendgrid.helpers.mail.objects.Email;
 import com.sendgrid.helpers.mail.objects.Personalization;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -27,8 +28,13 @@ public class SendGridEmailGateway implements EmailGateway {
 
     private final SendGrid sendGridClient;
 
-    public SendGridEmailGateway(@Value("${sendgrid.apiKey}") String apiKey) {
+    @Autowired
+    public SendGridEmailGateway(@Value("${sendgrid.apiKey:dummy-test-key}") String apiKey) {
         this.sendGridClient = new SendGrid(apiKey);
+    }
+
+    protected SendGridEmailGateway(SendGrid client) {
+        this.sendGridClient = client;
     }
 
     @Override

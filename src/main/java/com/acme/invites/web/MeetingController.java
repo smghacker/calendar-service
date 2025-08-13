@@ -5,6 +5,8 @@ import com.acme.invites.repository.ParticipantRepository;
 import com.acme.invites.service.MeetingService;
 import com.acme.invites.web.dto.MeetingDetailsResponse;
 import jakarta.validation.Valid;
+
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -41,7 +43,7 @@ public class MeetingController {
   @PostMapping
   public ResponseEntity<?> createMeeting(@RequestBody @Valid CreateMeetingRequest request) {
     var meeting = meetingService.createMeeting(request);
-    return ResponseEntity.ok().body(new CreateMeetingResponse(meeting.getId(), meeting.getParticipants().size()));
+    return ResponseEntity.created(URI.create("/meetings/" + meeting.getId())).body(new CreateMeetingResponse(meeting.getId(), meeting.getParticipants().size()));
   }
 
   /**

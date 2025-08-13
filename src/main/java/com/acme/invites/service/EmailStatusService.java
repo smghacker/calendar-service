@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @AllArgsConstructor
@@ -33,7 +34,7 @@ public class EmailStatusService {
         }
 
         var query = em.createQuery(queryStr.toString(), Tuple.class);
-        query.setParameter("meetingId", meetingId);
+        query.setParameter("meetingId", UUID.fromString(meetingId));
         if (statusFilter != null) {
             query.setParameter("status", statusFilter);
         }
