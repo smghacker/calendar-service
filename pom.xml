@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  This Maven build file defines the core dependencies and plugins for the
-  Meeting Invite service. The project is built against Java 21 and
-  targets Spring Boot 3.x. We intentionally keep the dependency list lean
-  so that additional modules can be layered on in later iterations.
-
-  A Checkstyle plugin is configured to enforce Google Java style. If you
-  wish to change the style or suppress certain rules you can provide
-  your own configuration under src/checkstyle/google_checks.xml.
+  Meeting Invite Service — Maven build
+  - Java 21 toolchain
+  - Spring Boot 3.x baseline
+  - Lean deps, versions centralized in <properties>
+  - Checkstyle enforces Google Java Style
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -21,89 +18,71 @@
   <description>Spring Boot service for sending meeting invitations and tracking RSVPs</description>
   <packaging>jar</packaging>
 
-  <!-- Use the Spring Boot parent to inherit sensible defaults. -->
+  <!-- Inherit Spring Boot managed dependency versions and sensible defaults -->
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <!-- Pin to a recent Spring Boot version compatible with Java 21. -->
     <version>3.2.5</version>
-    <relativePath/> <!-- lookup parent from repository -->
+    <relativePath/>
   </parent>
 
   <properties>
-    <!-- Java toolchain version -->
+    <!-- Toolchain -->
     <java.version>21</java.version>
-    <!-- Fail the build if unit tests fail -->
+
+    <!-- Third‑party versions (centralized) -->
+    <lombok.version>1.18.32</lombok.version>
+    <postgresql.version>42.7.3</postgresql.version>
+    <ical4j.version>3.2.7</ical4j.version>
+    <sendgrid.version>4.10.1</sendgrid.version>
+    <jakarta.mail.version>2.0.1</jakarta.mail.version>
+    <testcontainers.version>1.19.7</testcontainers.version>
+    <mockito.inline.version>5.2.0</mockito.inline.version>
+    <netty.dns.macos.version>4.1.107.Final</netty.dns.macos.version>
+    <flyway.maven.plugin.version>10.12.0</flyway.maven.plugin.version>
+
+    <!-- Build behavior -->
     <maven.test.failure.ignore>false</maven.test.failure.ignore>
+
+    <!-- Encoding -->
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
   </properties>
 
   <dependencies>
-    <!-- Web dependency provides Spring MVC (REST controllers) -->
+    <!-- Spring Boot starters -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
-
-    <!-- Spring Data JPA for ORM and transaction management -->
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-data-jpa</artifactId>
-    </dependency>
-
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webflux</artifactId>
     </dependency>
-
-    <!-- PostgreSQL JDBC driver -->
     <dependency>
-      <groupId>org.postgresql</groupId>
-      <artifactId>postgresql</artifactId>
-      <version>42.7.3</version>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-jpa</artifactId>
     </dependency>
-
-    <!-- Lombok reduces boilerplate (getters/setters/constructors). -->
     <dependency>
-      <groupId>org.projectlombok</groupId>
-      <artifactId>lombok</artifactId>
-      <version>1.18.32</version> <!-- latest stable -->
-      <scope>provided</scope>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-aop</artifactId>
     </dependency>
-
-    <!-- Spring Actuator -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-actuator</artifactId>
     </dependency>
-
-    <dependency>
-      <groupId>io.micrometer</groupId>
-      <artifactId>micrometer-registry-prometheus</artifactId>
-    </dependency>
-
-    <!-- Validation annotations (e.g., @NotNull) -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
 
-    <!-- AOP starter is required for @Async proxying -->
+    <!-- Metrics -->
     <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-aop</artifactId>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-registry-prometheus</artifactId>
     </dependency>
 
-    <dependency>
-      <groupId>org.mnode.ical4j</groupId>
-      <artifactId>ical4j</artifactId>
-      <version>3.2.7</version>
-    </dependency>
-
-    <dependency>
-      <groupId>org.flywaydb</groupId>
-      <artifactId>flyway-core</artifactId>
-    </dependency>
-
+    <!-- Networking (align reactor-netty; exclude macOS native here, add specific artifact below) -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-reactor-netty</artifactId>
@@ -114,99 +93,117 @@
         </exclusion>
       </exclusions>
     </dependency>
+    <dependency>
+      <groupId>io.netty</groupId>
+      <artifactId>netty-resolver-dns-native-macos</artifactId>
+      <version>${netty.dns.macos.version}</version>
+      <classifier>osx-aarch_64</classifier>
+    </dependency>
 
+    <!-- Messaging -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-amqp</artifactId>
     </dependency>
 
+    <!-- Database -->
     <dependency>
-      <groupId>io.netty</groupId>
-      <artifactId>netty-resolver-dns-native-macos</artifactId>
-      <version>4.1.107.Final</version>
-      <classifier>osx-aarch_64</classifier>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>${postgresql.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-core</artifactId>
     </dependency>
 
+    <!-- Calendar / Email -->
+    <dependency>
+      <groupId>org.mnode.ical4j</groupId>
+      <artifactId>ical4j</artifactId>
+      <version>${ical4j.version}</version>
+    </dependency>
     <dependency>
       <groupId>com.sendgrid</groupId>
       <artifactId>sendgrid-java</artifactId>
-      <version>4.10.1</version>
+      <version>${sendgrid.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.sun.mail</groupId>
+      <artifactId>jakarta.mail</artifactId>
+      <version>${jakarta.mail.version}</version>
     </dependency>
 
+    <!-- JSON (pulled transitively by Spring Web; keep explicit if you use it directly) -->
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
     </dependency>
 
+    <!-- Lombok (compile‑only + annotation processing) -->
     <dependency>
-      <groupId>com.sun.mail</groupId>
-      <artifactId>jakarta.mail</artifactId>
-      <version>2.0.1</version>
+      <groupId>org.projectlombok</groupId>
+      <artifactId>lombok</artifactId>
+      <version>${lombok.version}</version>
+      <scope>provided</scope>
     </dependency>
 
-    <!-- Test dependencies: JUnit and Spring Boot testing support -->
+    <!-- Test scope -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
       <exclusions>
-        <!-- Exclude old JUnit 4 support -->
         <exclusion>
           <groupId>org.junit.vintage</groupId>
           <artifactId>junit-vintage-engine</artifactId>
         </exclusion>
       </exclusions>
     </dependency>
-
-    <!-- Testcontainers for PostgreSQL -->
     <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>junit-jupiter</artifactId>
-      <version>1.19.7</version>
+      <version>${testcontainers.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>postgresql</artifactId>
-      <version>1.19.7</version>
+      <version>${testcontainers.version}</version>
       <scope>test</scope>
     </dependency>
-
-    <!-- Mockito inline to mock finals (SendGrid classes) -->
     <dependency>
       <groupId>org.mockito</groupId>
       <artifactId>mockito-inline</artifactId>
-      <version>5.2.0</version>
+      <version>${mockito.inline.version}</version>
       <scope>test</scope>
     </dependency>
-
   </dependencies>
 
   <build>
     <plugins>
-      <!-- Compiler plugin configured to use Java 21 -->
+      <!-- Java 21 compilation with Lombok annotation processing -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.11.0</version>
         <configuration>
-          <source>21</source>
-          <target>21</target>
+          <release>${java.version}</release>
           <annotationProcessorPaths>
             <path>
               <groupId>org.projectlombok</groupId>
               <artifactId>lombok</artifactId>
-              <version>1.18.32</version>
+              <version>${lombok.version}</version>
             </path>
           </annotationProcessorPaths>
-          <release>${java.version}</release>
         </configuration>
       </plugin>
 
+      <!-- Database migrations -->
       <plugin>
         <groupId>org.flywaydb</groupId>
         <artifactId>flyway-maven-plugin</artifactId>
-        <version>10.12.0</version>
+        <version>${flyway.maven.plugin.version}</version>
         <configuration>
           <url>jdbc:postgresql://host.docker.internal:5432/meetings</url>
           <user>postgres</user>
@@ -217,16 +214,16 @@
           <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
-            <version>42.7.3</version>
+            <version>${postgresql.version}</version>
           </dependency>
         </dependencies>
       </plugin>
 
-      <!-- Spring Boot plugin for packaging the jar and running the application -->
+      <!-- Spring Boot: repackage executable JAR -->
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
-        <version>${project.parent.version}</version>
+        <!-- Version inherited from parent; explicit executions retained -->
         <executions>
           <execution>
             <goals>
@@ -236,7 +233,7 @@
         </executions>
       </plugin>
 
-      <!-- Checkstyle plugin configured to enforce Google Java style. -->
+      <!-- Checkstyle: Google Java Style (override with src/checkstyle/google_checks.xml if present) -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-checkstyle-plugin</artifactId>
@@ -250,14 +247,10 @@
           </execution>
         </executions>
         <configuration>
-          <!-- If a custom checkstyle file is present under src/checkstyle use it; otherwise fall back to the built‑in google_checks.xml. -->
-          <configLocation>
-            ${project.basedir}/src/checkstyle/google_checks.xml
-          </configLocation>
+          <configLocation>${project.basedir}/src/checkstyle/google_checks.xml</configLocation>
           <failOnViolation>true</failOnViolation>
-          <encoding>UTF-8</encoding>
+          <encoding>${project.build.sourceEncoding}</encoding>
           <consoleOutput>true</consoleOutput>
-          <!-- Avoid failing the build if the config file is missing; the plugin will use its default. -->
           <suppressionsFileExpression>${project.basedir}/src/checkstyle/suppressions.xml</suppressionsFileExpression>
         </configuration>
       </plugin>
