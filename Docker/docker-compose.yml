@@ -16,15 +16,6 @@ services:
       timeout: 5s
       retries: 10
 
-  mailhog:
-    image: axllent/mailpit:latest
-    container_name: mailpit
-    ports:
-      - "1025:1025"
-      - "8025:8025"
-    networks:
-      - invites-net
-
   rabbitmq:
     image: rabbitmq:3-management
     container_name: rabbit

@@ -10,15 +10,4 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface RsvpEventRepository extends JpaRepository<RsvpEvent, Long> {
-  /**
-   * Find an existing RSVP event by its unique deduplication key. If
-   * present, additional duplicates should be ignored.
-   *
-   * @param meetingUid UID of the meeting
-   * @param attendeeEmail email of the attendee
-   * @param sequence sequence number from the reply
-   * @return an optional RSVP event
-   */
-  Optional<RsvpEvent> findByMeetingUidAndAttendeeEmailAndSequence(
-      String meetingUid, String attendeeEmail, int sequence);
 }
