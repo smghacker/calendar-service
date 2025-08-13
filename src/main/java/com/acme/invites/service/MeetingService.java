@@ -7,6 +7,7 @@ import com.acme.invites.ics.IcsBuilder;
 import com.acme.invites.mail.EmailMessageBatch;
 import com.acme.invites.queue.EmailMessageDispatcher;
 import com.acme.invites.repository.MeetingRepository;
+import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,17 +17,13 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
+@AllArgsConstructor
 public class MeetingService {
 
   private static final int BATCH_SIZE = 500;
 
   private final MeetingRepository meetingRepository;
   private final EmailMessageDispatcher emailDispatcher;
-
-  public MeetingService(MeetingRepository meetingRepository, EmailMessageDispatcher emailDispatcher) {
-    this.meetingRepository = meetingRepository;
-    this.emailDispatcher = emailDispatcher;
-  }
 
   @Transactional
   public Meeting createMeeting(com.acme.invites.web.CreateMeetingRequest request) {

@@ -8,6 +8,8 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,17 +24,12 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/meetings")
+@AllArgsConstructor
 public class MeetingController {
   private final MeetingService meetingService;
   private final MeetingRepository meetingRepository;
 
   private final ParticipantRepository participantRepository;
-
-  public MeetingController(MeetingService meetingService, MeetingRepository meetingRepository, ParticipantRepository participantRepository) {
-    this.meetingService = meetingService;
-    this.meetingRepository = meetingRepository;
-    this.participantRepository = participantRepository;
-  }
 
   /**
    * Create a new meeting and send invitations. Returns the created meeting's

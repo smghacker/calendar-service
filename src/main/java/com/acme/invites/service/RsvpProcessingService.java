@@ -20,16 +20,13 @@ import net.fortuna.ical4j.model.property.Uid;
 import net.fortuna.ical4j.util.MapTimeZoneCache;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Instant;
-import java.util.HexFormat;
 import java.util.TimeZone;
 import java.util.UUID;
 
@@ -40,39 +37,16 @@ public class RsvpProcessingService {
   private final RsvpEventRepository rsvpRepo;
   private final ParticipantRepository participantRepo;
   private final MeetingRepository meetingRepo;
-  private final String secret;
 
   public RsvpProcessingService(
           RsvpEventRepository rsvpRepo,
           ParticipantRepository participantRepo,
-          MeetingRepository meetingRepo,
-          @Value("${rsvp.webhook.secret:}") String secret) {
+          MeetingRepository meetingRepo) {
     this.rsvpRepo = rsvpRepo;
     this.participantRepo = participantRepo;
     this.meetingRepo = meetingRepo;
-    this.secret = secret == null ? "" : secret;
-
     System.setProperty("net.fortuna.ical4j.timezone.cache.impl", MapTimeZoneCache.class.getName());
     TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
-  }
-
-  public boolean verifySignature(String header, byte[] body) {
-    if (secret.isEmpty()) return true;
-    if (header == null || !header.startsWith("sha256=")) return false;
-
-    String provided = header.substring("sha256=".length()).trim();
-    try {
-      var mac = MessageDigest.getInstance("SHA-256");
-      mac.update(secret.getBytes(StandardCharsets.UTF_8));
-      byte[] digest = mac.digest(body);
-      String expected = HexFormat.of().formatHex(digest);
-      return MessageDigest.isEqual(
-              expected.getBytes(StandardCharsets.UTF_8),
-              provided.getBytes(StandardCharsets.UTF_8));
-    } catch (Exception e) {
-      log.warn("Signature check error", e);
-      return false;
-    }
   }
 
   @Async

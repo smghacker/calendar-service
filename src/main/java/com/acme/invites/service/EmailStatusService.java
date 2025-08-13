@@ -3,19 +3,17 @@ package com.acme.invites.service;
 import com.acme.invites.web.dto.RecipientStatus;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Tuple;
+import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
 
 @Service
+@AllArgsConstructor
 public class EmailStatusService {
 
     private final EntityManager em;
-
-    public EmailStatusService(EntityManager em) {
-        this.em = em;
-    }
 
     public List<RecipientStatus> getLatestStatuses(String meetingId, String statusFilter) {
         StringBuilder queryStr = new StringBuilder("""

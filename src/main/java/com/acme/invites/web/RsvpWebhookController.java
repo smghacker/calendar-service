@@ -2,12 +2,12 @@
 package com.acme.invites.web;
 
 import com.acme.invites.queue.RsvpMessage;
-import com.acme.invites.service.RsvpProcessingService;
 import jakarta.mail.BodyPart;
 import jakarta.mail.MessagingException;
 import jakarta.mail.Multipart;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
+import lombok.AllArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.AmqpTemplate;
@@ -28,17 +28,12 @@ import java.util.Properties;
  */
 @RestController
 @RequestMapping("/rsvp")
+@AllArgsConstructor
 public class RsvpWebhookController {
 
   private static final Logger log = LoggerFactory.getLogger(RsvpWebhookController.class);
 
-  private final RsvpProcessingService processor;
   private final AmqpTemplate amqpTemplate;
-
-  public RsvpWebhookController(RsvpProcessingService processor, AmqpTemplate amqpTemplate) {
-    this.processor = processor;
-    this.amqpTemplate = amqpTemplate;
-  }
 
   /**
    * Main webhook handler for RSVP (METHOD:REPLY) ICS payloads via SendGrid Inbound Parse.
@@ -46,7 +41,6 @@ public class RsvpWebhookController {
    */
   @PostMapping(path = "/webhook", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<Void> webhook(
-          @RequestHeader(value = "X-Signature", required = false) String signature,
           @RequestParam(value = "email", required = false) String rawEmail
   ) {
     if (rawEmail == null || !rawEmail.contains("BEGIN:VCALENDAR")) {
@@ -62,10 +56,6 @@ public class RsvpWebhookController {
       String calData = extractCalendarPart(message.getContent());
 
       if (calData != null && calData.contains("BEGIN:VCALENDAR")) {
-        if (!processor.verifySignature(signature, rawEmail.getBytes(StandardCharsets.UTF_8))) {
-          log.warn("RSVP rejected due to invalid signature");
-          return ResponseEntity.status(401).build();
-        }
 
         log.info("Forwarding RSVP content to queue");
         amqpTemplate.convertAndSend("rsvp.queue", new RsvpMessage(calData));

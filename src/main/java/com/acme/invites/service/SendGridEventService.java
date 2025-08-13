@@ -3,6 +3,7 @@ package com.acme.invites.service;
 import com.acme.invites.domain.EmailDeliveryStatusEvent;
 import com.acme.invites.repository.EmailDeliveryStatusEventRepository;
 import com.acme.invites.web.dto.SendGridEvent;
+import lombok.AllArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -13,15 +14,12 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 @Service
+@AllArgsConstructor
 public class SendGridEventService {
 
     private static final Logger log = LoggerFactory.getLogger(SendGridEventService.class);
 
     private final EmailDeliveryStatusEventRepository eventRepo;
-
-    public SendGridEventService(EmailDeliveryStatusEventRepository eventRepo) {
-        this.eventRepo = eventRepo;
-    }
 
     public void process(List<SendGridEvent> events) {
         for (SendGridEvent e : events) {
