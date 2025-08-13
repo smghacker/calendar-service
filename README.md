@@ -3,6 +3,18 @@
 This service allows you to create meetings, track email delivery and RSVP status via webhooks and internal APIs. It supports integration with SendGrid and iCalendar replies.
 
 ---
+## Architecture
+![img.png](img.png)
+The service is split into two parts:
+1. meeting-app-api - responsible for serving the requests and scheduling tasks to RabbitMQ
+2. meeting-app-worker - responsible for business logic of webhooks and for consumption from RabbitMQ
+3. prometheus - fully working gathering metrics
+4. RabbitMQ - holds different queues fully working
+5. sendgrid mock - WireMock instance for local testing
+6. pg-db - postgresql
+![img_1.png](img_1.png)
+7. Grafana - is there but dashboard is not working :(
+---
 
 ## 🚀 Local Development Setup (Docker Compose)
 
