@@ -4,7 +4,7 @@ import com.acme.invites.domain.Meeting;
 import com.acme.invites.domain.RSVPStatus;
 import com.acme.invites.queue.EmailMessageDispatcher;
 import com.acme.invites.repository.MeetingRepository;
-import com.acme.invites.web.CreateMeetingRequest;
+import com.acme.invites.web.dto.CreateMeetingRequest;
 import org.junit.jupiter.api.Test;
 
 import java.time.ZonedDateTime;

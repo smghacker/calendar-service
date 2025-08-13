@@ -44,6 +44,7 @@ public class RsvpWebhookController {
           @RequestParam(value = "email", required = false) String rawEmail
   ) {
     if (rawEmail == null || !rawEmail.contains("BEGIN:VCALENDAR")) {
+      log.info("RAW EMAIL PAYLOAD:\n{}", rawEmail);
       log.warn("Missing or invalid MIME in 'email' field.");
       return ResponseEntity.badRequest().build();
     }

@@ -7,6 +7,7 @@ import com.acme.invites.ics.IcsBuilder;
 import com.acme.invites.mail.EmailMessageBatch;
 import com.acme.invites.queue.EmailMessageDispatcher;
 import com.acme.invites.repository.MeetingRepository;
+import com.acme.invites.web.dto.CreateMeetingRequest;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +27,7 @@ public class MeetingService {
   private final EmailMessageDispatcher emailDispatcher;
 
   @Transactional
-  public Meeting createMeeting(com.acme.invites.web.CreateMeetingRequest request) {
+  public Meeting createMeeting(CreateMeetingRequest request) {
     Meeting meeting = Meeting.builder()
             .uid(UUID.randomUUID())
             .subject(request.subject())

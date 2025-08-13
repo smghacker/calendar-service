@@ -1,4 +1,4 @@
-package com.acme.invites.web;
+package com.acme.invites.web.dto;
 
 import com.acme.invites.web.validation.ChronologicalDates;
 import jakarta.validation.constraints.Email;

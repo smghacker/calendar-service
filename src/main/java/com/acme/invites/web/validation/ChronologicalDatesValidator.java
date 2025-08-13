@@ -1,6 +1,6 @@
 package com.acme.invites.web.validation;
 
-import com.acme.invites.web.CreateMeetingRequest;
+import com.acme.invites.web.dto.CreateMeetingRequest;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 

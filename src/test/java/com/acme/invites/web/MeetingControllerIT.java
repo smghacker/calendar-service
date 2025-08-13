@@ -4,6 +4,7 @@ import com.acme.invites.domain.Meeting;
 import com.acme.invites.queue.EmailMessageDispatcher;
 import com.acme.invites.repository.MeetingRepository;
 import com.acme.invites.repository.ParticipantRepository;
+import com.acme.invites.web.dto.CreateMeetingRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

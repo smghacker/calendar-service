@@ -1,0 +1,22 @@
+Content-Type: multipart/alternative; boundary="ALT123"
+
+--ALT123
+Content-Type: text/plain; charset="UTF-8"
+
+Just a fallback
+
+--ALT123
+Content-Type: text/calendar; method=REPLY; charset="UTF-8"
+
+BEGIN:VCALENDAR
+METHOD:REPLY
+PRODID:-//Test Corp//EN
+VERSION:2.0
+BEGIN:VEVENT
+UID:b8099b79-3479-43a9-846d-d5f0ae4855ae
+DTSTAMP:20250813T100000Z
+ATTENDEE;CN=Bob;PARTSTAT=ACCEPTED:mailto:valeri.colov.test@gmail.com
+END:VEVENT
+END:VCALENDAR
+
+--ALT123--
