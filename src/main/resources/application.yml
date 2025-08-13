@@ -4,6 +4,21 @@
 server:
   port: 8080
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: prometheus, health, info
+  endpoint:
+    prometheus:
+      enabled: true
+  metrics:
+    tags:
+      application: meeting-service
+    export:
+      prometheus:
+        enabled: true
+
 rsvp:
   webhook:
     secret: ""
