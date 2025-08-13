@@ -69,15 +69,33 @@ services:
     depends_on:
       - prometheus
 
-  app:
+  api:
     build:
       context: ..
       dockerfile: ./Docker/Dockerfile
-    container_name: meeting-app
+    image: meeting-app:latest
+    container_name: meeting-app-api
     ports:
       - "8080:8080"
     environment:
-      SPRING_PROFILES_ACTIVE: docker
+      SPRING_PROFILES_ACTIVE: real
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+      sendgrid-mock:
+        condition: service_healthy
+    networks:
+      - invites-net
+
+  worker:
+    image: meeting-app:latest
+    container_name: meeting-app-worker
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: worker,real
     depends_on:
       db:
         condition: service_healthy
@@ -91,3 +109,7 @@ services:
 networks:
   invites-net:
     driver: bridge
+
+
+
+

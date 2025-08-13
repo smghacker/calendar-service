@@ -5,6 +5,7 @@ import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 
 import java.util.Map;
 
@@ -86,6 +87,36 @@ public class RabbitConfig {
 
     @Bean public Binding emailDlqBinding() {
         return bind(emailDlqQueue(), emailExchange(), email.routingDlq());
+    }
+
+    // === EMAIL ===
+
+    private final QueueNames sendgrid = QueueNames.of("sendgrid");
+
+    @Bean public TopicExchange sendgridExchange() { return new TopicExchange(sendgrid.exchange()); }
+
+    @Bean public Queue sendgridQueue() {
+        return durableWithDlq(sendgrid.main(), sendgrid.exchange(), sendgrid.routingRetry());
+    }
+
+    @Bean public Queue sendgridRetryQueue() {
+        return retryQueue(sendgrid.retry(), sendgrid.exchange(), sendgrid.routingMain(), DEFAULT_RETRY_DELAY_MS);
+    }
+
+    @Bean public Queue sendgridDlqQueue() {
+        return QueueBuilder.durable(sendgrid.dlq()).build();
+    }
+
+    @Bean public Binding sendgridMainBinding() {
+        return bind(sendgridQueue(), sendgridExchange(), sendgrid.routingMain());
+    }
+
+    @Bean public Binding sendgridRetryBinding() {
+        return bind(sendgridRetryQueue(), sendgridExchange(), sendgrid.routingRetry());
+    }
+
+    @Bean public Binding sendgridDlqBinding() {
+        return bind(sendgridDlqQueue(), sendgridExchange(), sendgrid.routingDlq());
     }
 
     // === Common builder methods ===

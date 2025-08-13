@@ -26,7 +26,8 @@ cd meetings-service
 2. Build and start the stack:
 
 ```bash
-docker compose up --build
+docker compose build
+docker compose up -d
 ```
 
 3. Access services:

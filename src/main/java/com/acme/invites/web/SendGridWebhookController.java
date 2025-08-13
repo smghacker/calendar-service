@@ -1,23 +1,23 @@
 package com.acme.invites.web;
 
-import com.acme.invites.service.SendGridEventService;
 import com.acme.invites.web.dto.SendGridEvent;
 import lombok.AllArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/sendgrid")
 @AllArgsConstructor
+@Slf4j
 public class SendGridWebhookController {
-
-    private static final Logger log = LoggerFactory.getLogger(SendGridWebhookController.class);
-
-    private final SendGridEventService eventService;
+    private final AmqpTemplate rabbitTemplate;
 
     @PostMapping("/events")
     public ResponseEntity<Void> handleSendGridEvents(@RequestBody List<SendGridEvent> events) {
@@ -25,7 +25,9 @@ public class SendGridWebhookController {
         for (SendGridEvent event : events) {
             log.debug(event.toString());
         }
-        eventService.process(events);
+
+        rabbitTemplate.convertAndSend("sendgrid.exchange", "sendgrid.main", events);
         return ResponseEntity.ok().build();
     }
 }
+

@@ -1,6 +1,7 @@
 package com.acme.invites.web;
 
 import jakarta.validation.ConstraintViolationException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -14,6 +15,7 @@ import java.util.Map;
  * Handles global validation errors and formats them into consistent JSON responses.
  */
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -50,8 +52,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneric(Exception ex) {
+        // Print stack trace for debugging — remove or replace with logger later
+        log.error("Something happened!", ex);
+
         Map<String, String> error = new HashMap<>();
-        error.put("error", "Internal server error");
+        error.put("error", ex.getClass().getSimpleName()); // optional: more precise info
+        error.put("message", ex.getMessage());             // optional: developer-friendly
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
     }
 }

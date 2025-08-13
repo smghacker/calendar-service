@@ -5,6 +5,7 @@ import com.acme.invites.mail.SendGridEmailGateway;
 import lombok.AllArgsConstructor;
 import lombok.SneakyThrows;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import com.rabbitmq.client.Channel;
@@ -15,6 +16,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Component
+@Profile("worker")
 @AllArgsConstructor
 @Slf4j
 public class EmailBatchConsumer {
