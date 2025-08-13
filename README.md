@@ -2,6 +2,62 @@
 
 This service allows you to create meetings, track email delivery and RSVP status via webhooks and internal APIs. It supports integration with SendGrid and iCalendar replies.
 
+---
+
+## 🚀 Local Development Setup (Docker Compose)
+
+You can run the full system locally using the provided `docker-compose.yml`. This includes:
+
+- PostgreSQL (DB)
+- RabbitMQ (queue for RSVP events and sendgrid events(Processed, Delivered Bounce, etc))
+- WireMock (mock SendGrid)
+- Prometheus & Grafana (monitoring)
+- Spring Boot App
+
+### ✅ Steps to Run
+
+1. Clone the repo and go to the project root:
+
+```bash
+git clone https://github.com/smghacker/meeting-invite-service.git
+cd meetings-service
+```
+
+2. Build and start the stack:
+
+```bash
+docker compose up --build
+```
+
+3. Access services:
+
+| Service       | URL                        |
+|---------------|----------------------------|
+| App (API)     | http://localhost:8080      |
+| WireMock UI   | http://localhost:8089      |
+| RabbitMQ UI   | http://localhost:15672     |
+| Prometheus    | http://localhost:9090      |
+| Grafana       | http://localhost:3000      |
+
+> Grafana credentials: `admin` / `admin`
+> 
+> RabbitMQ credentials: `guest` / `guest`
+
+---
+
+### 🔁 Services Defined in Compose
+
+```yaml
+- db:         PostgreSQL 16 with `meetings` DB
+- rabbitmq:   With management plugin
+- sendgrid-mock: WireMock stub server running on 8443/8089
+- prometheus & grafana: Monitoring stack
+- app:        Spring Boot meeting service (port 8080)
+```
+
+The app will wait until Postgres and WireMock are ready before starting.
+
+
 ## API Quickstart
 ---
 
@@ -72,3 +128,5 @@ curl -v -X GET http://localhost:8080/meetings/meetings/b8099b79-3479-43a9-846d-d
 ```bash
 curl -v -X GET http://localhost:8080/api/email-status/b8099b79-3479-43a9-846d-d5f0ae4855ae
 ```
+
+
