@@ -1,89 +1,129 @@
-//package com.acme.invites.ics;
-//
-//import com.acme.invites.domain.Meeting;
-//import com.acme.invites.domain.Participant;
-//import net.fortuna.ical4j.data.CalendarBuilder;
-//import net.fortuna.ical4j.model.Calendar;
-//import net.fortuna.ical4j.model.PropertyList;
-//import net.fortuna.ical4j.model.component.VEvent;
-//import net.fortuna.ical4j.model.property.*;
-//import org.junit.jupiter.api.Test;
-//
-//import java.io.ByteArrayInputStream;
-//import java.nio.charset.StandardCharsets;
-//import java.time.ZoneOffset;
-//import java.time.ZonedDateTime;
-//import java.util.List;
-//
-//import static org.assertj.core.api.Assertions.assertThat;
-//
-//class IcsBuilderTest {
-//
-//    @Test
-//    void buildsValidRequestCalendarWithAttendees() throws Exception {
-//        // Arrange: meeting with two participants
-//        ZonedDateTime start = ZonedDateTime.of(2025, 8, 12, 9, 0, 0, 0, ZoneOffset.UTC);
-//        ZonedDateTime end   = ZonedDateTime.of(2025, 8, 12, 10, 0, 0, 0, ZoneOffset.UTC);
-//
-//        Meeting meeting = Meeting.builder()
-//                .uid("test-uid-123@invites")
-//                .subject("Project Kickoff")
-//                .description("Scope & timelines")
-//                .organizerEmail("organizer@example.com")
-//                .startsAtUtc(start)
-//                .endsAtUtc(end)
-//                .sequence(0)
-//                .build();
-//
-//        meeting.addParticipant(Participant.builder().email("alice@example.com").build());
-//        meeting.addParticipant(Participant.builder().email("bob@example.com").build());
-//
-//        // Act: build ICS and parse back with ical4j
-//        byte[] icsBytes = IcsBuilder.buildInvite(meeting);
-//
-//        Calendar cal = new CalendarBuilder().build(new ByteArrayInputStream(icsBytes));
-//        // Assert top-level METHOD
-//        assertThat(cal.getProperty(Method.METHOD).getValue()).isEqualTo("REQUEST");
-//
-//        // Assert VEVENT exists and has core properties
-//        List<VEvent> events = cal.getComponents(VEvent.VEVENT);
-//        assertThat(events).hasSize(1);
-//        VEvent evt = events.get(0);
-//
-//        // UID present and correct
-//        Uid uid = (Uid) evt.getProperty(Uid.UID);
-//        assertThat(uid).isNotNull();
-//        assertThat(uid.getValue()).isEqualTo("test-uid-123@invites");
-//
-//        // DTSTART / DTEND present
-//        assertThat(evt.getStartDate()).isNotNull();
-//        assertThat(evt.getEndDate()).isNotNull();
-//
-//        // SEQUENCE
-//        Sequence seq = (Sequence) evt.getProperty(Sequence.SEQUENCE);
-//        assertThat(seq).isNotNull();
-//        assertThat(seq.getSequenceNo()).isEqualTo(0);
-//
-//        // ORGANIZER
-//        Organizer org = (Organizer) evt.getProperty(Organizer.ORGANIZER);
-//        assertThat(org).isNotNull();
-//        assertThat(org.getCalAddress().toString()).isEqualTo("mailto:organizer@example.com");
-//
-//        // ATTENDEES count == participants size
-//        @SuppressWarnings("unchecked")
-//        PropertyList<Attendee> attendees = evt.getProperties(Attendee.ATTENDEE);
-//        assertThat(attendees).hasSize(2);
-//        List<String> mails = attendees.stream()
-//                .map(a -> a.getCalAddress().toString())
-//                .toList();
-//        assertThat(mails).containsExactlyInAnyOrder(
-//                "mailto:alice@example.com",
-//                "mailto:bob@example.com"
-//        );
-//
-//        // Sanity: raw text contains CRLF and ATTENDEE lines
-//        String raw = new String(icsBytes, StandardCharsets.UTF_8);
-//        assertThat(raw).contains("\r\nEND:VCALENDAR\r\n");
-//        assertThat(raw).contains("ATTENDEE");
-//    }
-//}
+package com.acme.invites.ics;
+
+import com.acme.invites.domain.Meeting;
+import com.acme.invites.domain.Participant;
+import com.acme.invites.domain.RSVPStatus;
+import net.fortuna.ical4j.data.CalendarBuilder;
+import net.fortuna.ical4j.model.Calendar;
+import net.fortuna.ical4j.model.Component;
+import net.fortuna.ical4j.model.Property;
+import net.fortuna.ical4j.model.component.VEvent;
+import net.fortuna.ical4j.model.property.*;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayInputStream;
+import java.time.ZonedDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class IcsBuilderTest {
+
+    @Test
+    void buildsValidInvite_withAllRequiredFields() throws Exception {
+        UUID uid = UUID.randomUUID();
+        ZonedDateTime start = ZonedDateTime.parse("2025-08-14T09:00:00Z");
+        ZonedDateTime end = ZonedDateTime.parse("2025-08-14T10:00:00Z");
+
+        Meeting meeting = Meeting.builder()
+                .uid(uid)
+                .subject("Team Sync")
+                .description("Weekly check-in")
+                .startsAtUtc(start)
+                .endsAtUtc(end)
+                .organizerEmail("organizer@example.com")
+                .sequence(3)
+                .participants(List.of(
+                        Participant.builder()
+                                .email("alice@example.com")
+                                .status(RSVPStatus.PENDING)
+                                .build(),
+                        Participant.builder()
+                                .email("bob@example.com")
+                                .status(RSVPStatus.PENDING)
+                                .build()
+                ))
+                .build();
+
+        byte[] ics = IcsBuilder.buildInvite(meeting);
+        Calendar calendar = new CalendarBuilder().build(new ByteArrayInputStream(ics));
+
+        assertEquals(Version.VERSION_2_0, calendar.getProperty(Property.VERSION));
+        assertEquals(CalScale.GREGORIAN, calendar.getProperty(Property.CALSCALE));
+        assertEquals(Method.REQUEST, calendar.getProperty(Property.METHOD));
+        assertThat(calendar.getProperty(Property.PRODID).getValue()).contains("acme");
+
+        VEvent event = calendar.getComponent(Component.VEVENT);
+        assertThat(event).isNotNull();
+
+        assertThat(event.getUid().getValue()).isEqualTo(uid.toString());
+        assertThat(event.getSummary().getValue()).isEqualTo("Team Sync");
+        assertThat(event.getDescription().getValue()).isEqualTo("Weekly check-in");
+        assertEquals(Status.VEVENT_CONFIRMED, calendar.getComponent(Component.VEVENT).getProperty(Property.STATUS));
+        assertEquals(Transp.OPAQUE, calendar.getComponent(Component.VEVENT).getProperty(Property.TRANSP));
+        assertThat(event.getSequence().getSequenceNo()).isEqualTo(3);
+
+        DtStart dtStart = event.getStartDate();
+        DtEnd dtEnd = event.getEndDate();
+        assertThat(dtStart.getDate().toInstant()).isEqualTo(start.toInstant());
+        assertThat(dtEnd.getDate().toInstant()).isEqualTo(end.toInstant());
+
+        Organizer organizer = event.getOrganizer();
+        assertThat(organizer.getCalAddress().toString()).isEqualTo("mailto:rsvp@invites.taxassistant.pro");
+
+        List<Attendee> attendees = event.getProperties(Property.ATTENDEE);
+        assertThat(attendees.size()).isEqualTo(2);
+
+        String firstAddress = attendees.get(0).getCalAddress().toString();
+        assertThat(firstAddress).startsWith("mailto:");
+
+        List<String> attendeeEmails = attendees.stream()
+                .map(a -> a.getCalAddress().getSchemeSpecificPart())
+                .toList();
+
+        assertThat(attendeeEmails)
+                .containsExactlyInAnyOrder("alice@example.com", "bob@example.com");
+    }
+
+    @Test
+    void allowsNullDescription_andDefaultsToEmpty() throws Exception {
+        Meeting meeting = Meeting.builder()
+                .uid(UUID.randomUUID())
+                .subject("No Description")
+                .startsAtUtc(ZonedDateTime.parse("2025-08-14T12:00:00Z"))
+                .endsAtUtc(ZonedDateTime.parse("2025-08-14T13:00:00Z"))
+                .organizerEmail("organizer@example.com")
+                .sequence(1)
+                .participants(List.of())
+                .build();
+
+        byte[] ics = IcsBuilder.buildInvite(meeting);
+        Calendar calendar = new CalendarBuilder().build(new ByteArrayInputStream(ics));
+        VEvent event = calendar.getComponent(Component.VEVENT);
+
+        assertThat(event.getDescription()).isNull(); // description should be absent in calendar
+    }
+
+    @Test
+    void generatesUidIfMissing() throws Exception {
+        Meeting meeting = Meeting.builder()
+                .uid(null) // No UID
+                .subject("Auto UID")
+                .startsAtUtc(ZonedDateTime.parse("2025-08-14T12:00:00Z"))
+                .endsAtUtc(ZonedDateTime.parse("2025-08-14T13:00:00Z"))
+                .organizerEmail("organizer@example.com")
+                .sequence(1)
+                .participants(List.of())
+                .build();
+
+        byte[] ics = IcsBuilder.buildInvite(meeting);
+        Calendar calendar = new CalendarBuilder().build(new ByteArrayInputStream(ics));
+        VEvent event = calendar.getComponent(Component.VEVENT);
+
+        String generatedUid = event.getUid().getValue();
+        assertThat(generatedUid).isNotBlank();
+        UUID.fromString(generatedUid); // throws if not valid UUID
+    }
+}
