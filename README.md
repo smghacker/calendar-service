@@ -141,5 +141,11 @@ curl -v -X GET http://localhost:8080/meetings/meetings/b8099b79-3479-43a9-846d-d
 ```bash
 curl -v -X GET http://localhost:8080/api/email-status/b8099b79-3479-43a9-846d-d5f0ae4855ae
 ```
-
+## TODO
+1. multiple threads consuming from rabbit - now it is a single consumer
+2. Shutdown Hooks
+3. On Deferred may be retry
+4. Signed rsvps and sendgrid events
+5. Profiling - async-profiler
+6. some load test script maybe k6 or something like this
 
