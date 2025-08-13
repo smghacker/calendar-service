@@ -122,6 +122,34 @@ spring:
     activate:
       on-profile: real
 
+  datasource:
+    url: jdbc:postgresql://db:5432/meetings
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  rabbitmq:
+    host: rabbitmq
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        acknowledge-mode: manual
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 2s
+
+  flyway:
+    enabled: true
+    url: ${spring.datasource.url}
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+    driver-class-name: org.postgresql.Driver
+    locations: classpath:db/migration
+
 sendgrid:
   apiKey: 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
   base-url: https://api.sendgrid.com/v3
