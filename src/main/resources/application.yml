@@ -1,5 +1,5 @@
 # ----------------------------------------
-# Default (used if no profile is set)
+# Default (local development)
 # ----------------------------------------
 server:
   port: 8080
@@ -65,7 +65,7 @@ mail:
 
 sendgrid:
   apiKey: dummy-api-key
-  base-url: http://sendgrid-mock:8089/v3
+  base-url: http://localhost:8089/v3
 
 logging:
   level:
@@ -73,6 +73,50 @@ logging:
     org.flywaydb: DEBUG
 
 ---
+# ----------------------------------------
+# Docker profile (used inside docker-compose)
+# ----------------------------------------
+spring:
+  config:
+    activate:
+      on-profile: docker
+
+  datasource:
+    url: jdbc:postgresql://db:5432/meetings
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  rabbitmq:
+    host: rabbitmq
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        acknowledge-mode: manual
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 2s
+
+  flyway:
+    enabled: true
+    url: ${spring.datasource.url}
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+    driver-class-name: org.postgresql.Driver
+    locations: classpath:db/migration
+
+sendgrid:
+  apiKey: dummy-api-key
+  base-url: https://sendgrid-mock:8443/v3
+
+---
+# ----------------------------------------
+# Real profile (production)
+# ----------------------------------------
 spring:
   config:
     activate:

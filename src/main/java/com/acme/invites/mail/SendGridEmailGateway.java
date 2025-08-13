@@ -29,8 +29,23 @@ public class SendGridEmailGateway implements EmailGateway {
     private final SendGrid sendGridClient;
 
     @Autowired
-    public SendGridEmailGateway(@Value("${sendgrid.apiKey:dummy-test-key}") String apiKey) {
-        this.sendGridClient = new SendGrid(apiKey);
+    public SendGridEmailGateway(
+            @Value("${sendgrid.apiKey:dummy-test-key}") String apiKey,
+            @Value("${sendgrid.base-url:https://api.sendgrid.com/v3}") String baseUrl) {
+
+        SendGrid client = new SendGrid(apiKey);
+        // Remove protocol and trailing slash
+        if (baseUrl.endsWith("/")) {
+            baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+        }
+        baseUrl = baseUrl.replace("https://", "").replace("http://", "");
+
+        // If baseUrl contains /v3, strip it — SendGrid client will append it automatically
+        if (baseUrl.contains("/v3")) {
+            baseUrl = baseUrl.substring(0, baseUrl.indexOf("/v3"));
+        }
+        client.setHost(baseUrl);
+        this.sendGridClient = client;
     }
 
     protected SendGridEmailGateway(SendGrid client) {

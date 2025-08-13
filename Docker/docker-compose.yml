@@ -26,14 +26,21 @@ services:
       - invites-net
 
   sendgrid-mock:
-    image: wiremock/wiremock:3.3.1
+    build:
+      context: wiremock
+      dockerfile: Dockerfile
     container_name: sendgrid-mock
     ports:
-      - "8089:8080"
-    volumes:
-      - ./wiremock:/home/wiremock
+      - "8089:8089"     # HTTP for UI/debug
+      - "8443:8443"     # HTTPS
     networks:
       - invites-net
+    healthcheck:
+      test: [ "CMD", "curl", "-k", "https://localhost:8443/__admin/mappings" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
 
   prometheus:
     image: prom/prometheus:latest
@@ -61,6 +68,25 @@ services:
       - invites-net
     depends_on:
       - prometheus
+
+  app:
+    build:
+      context: ..
+      dockerfile: ./Docker/Dockerfile
+    container_name: meeting-app
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+      sendgrid-mock:
+        condition: service_healthy
+    networks:
+      - invites-net
 
 networks:
   invites-net:

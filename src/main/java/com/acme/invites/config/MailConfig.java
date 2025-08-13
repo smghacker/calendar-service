@@ -18,10 +18,10 @@ public class MailConfig {
   @Bean
   public EmailGateway emailGateway(
           @Value("${mail.provider:smtp}") String provider,
-          @Value("${sendgrid.apiKey:}") String sendgridApiKey
-  ) {
+          @Value("${sendgrid.apiKey:}") String sendgridApiKey,
+          @Value("${sendgrid.base-url:https://api.sendgrid.com/v3}") String baseUrl) {
     return switch (provider) {
-      case "sendgrid-api" -> new SendGridEmailGateway(sendgridApiKey);
+      case "sendgrid-api" -> new SendGridEmailGateway(sendgridApiKey, baseUrl);
       default -> throw new IllegalArgumentException("Unsupported mail.provider: " + provider);
     };
   }
