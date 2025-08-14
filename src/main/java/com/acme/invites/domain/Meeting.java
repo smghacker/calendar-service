@@ -53,7 +53,7 @@ public class Meeting {
   @Builder.Default
   private Instant createdAt = Instant.now();
 
-  @OneToMany(mappedBy = "meeting", cascade = CascadeType.ALL, orphanRemoval = true)
+  @OneToMany(mappedBy = "meeting", cascade = CascadeType.ALL, orphanRemoval = true) // on delete cascade = orphan
   @Builder.Default
   private List<Participant> participants = new ArrayList<>();
 

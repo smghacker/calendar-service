@@ -37,7 +37,7 @@ public class MeetingController {
   @PostMapping
   public ResponseEntity<?> createMeeting(@RequestBody @Valid CreateMeetingRequest request) {
     var meeting = meetingService.createMeeting(request);
-    return ResponseEntity.created(URI.create("/meetings/" + meeting.getId()))
+    return ResponseEntity.created(URI.create("/meetings/" + meeting.getUid()))
             .body(new CreateMeetingResponse(meeting.getId(), meeting.getParticipants().size()));
   }
 
